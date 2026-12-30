@@ -110,17 +110,19 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   await expect(page.getByRole('img', { name: 'Muscles: Chest, Back, Shoulders, Biceps, Triceps' })).toBeVisible();
   await expect(page.getByText('You moved 4,050 kg')).toBeVisible();
   await expect(page.getByText('Workout 1 of 5 this week')).toBeVisible();
-  await expect(page.getByText('First workout')).toBeVisible();
-  await expect(page.getByText('1 tonne lifted')).toBeVisible();
-  // The medals work without a network too.
-  expect(await page.locator('.medals img').evaluateAll((l) => l.map((i) => (i as HTMLImageElement).naturalWidth > 0))).toEqual([true, true]);
   await page.waitForTimeout(1500);
   await expect(page.getByText('17.5 → 20 kg')).toBeVisible();
   await expect(page.getByText('45 → 40 kg')).toBeVisible();
   await shot(page, '07-summary');
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('heading', { name: 'Lower' })).toBeVisible();
-  await expect(page.getByRole('img', { name: '1 of 5 workouts done this week' })).toBeVisible();
+  // Today shows what was done this week and how far each muscle is, without weights or exercises.
+  await expect(page.getByText('1 of 5 workouts done')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Upper Fri 1 Jan, .*21 sets, cardio 25 min/ })).toBeVisible();
+  await expect(page.getByText("25% of this week's sets")).toBeVisible();
+  await expect(page.locator('.today')).not.toContainText(/\d kg|exercise|Bench|Machine row/i);
+  await expect(page.locator('.today').getByRole('button', { name: /^(Push|Pull|Legs|Lower)$/ })).toHaveCount(0);
+  await shot(page, 'b-today');
   await to(page, 'progress');
   await page.getByRole('button', { name: 'Exercises' }).click();
   await page.getByLabel('Exercise').selectOption('Pull Up (Assisted)');
@@ -388,8 +390,10 @@ test('every exercise of every day shows its own three sets with kg and reps, and
   await page.waitForTimeout(500);
   await shot(page, 'a-today');
   for (const [k, w] of Object.entries(workouts)) {
-    await page.getByRole('group', { name: 'Your workouts' }).getByRole('button', { name: w.title }).click();
-    await expect(page.getByRole('group', { name: 'Workout', exact: true }).getByRole('button', { name: w.title })).toHaveAttribute('aria-pressed', 'true');
+    const tab = page.getByRole('group', { name: 'Workout', exact: true }).getByRole('button', { name: w.title });
+    await page.getByRole('button', { name: 'Train', exact: true }).click();
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.train img')).toHaveCount(0);
     if (k === 'lower') await shot(page, 'a-train');
     await page.getByRole('button', { name: 'Start workout' }).click();

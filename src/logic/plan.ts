@@ -15,6 +15,8 @@ const PLANNED = Object.fromEntries(PLAN.rotation.map((k) => {
   return [k, m];
 }));
 export const plannedSets = (k: WorkoutKey) => PLANNED[k];
+/** Working sets per muscle in all five workouts together. */
+export const weekPlan: Record<string, number> = Object.fromEntries(MUSCLES.map((m) => [m, PLAN.rotation.reduce((n, k) => n + (PLANNED[k][m] ?? 0), 0)]));
 export const weightKey = (s: Slot) => s.group ?? s.id;
 
 /** Finished, with something actually logged in it. */

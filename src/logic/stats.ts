@@ -133,24 +133,3 @@ export function monthDays(year: number, month: number): (Date | null)[] {
   const pad = (first.getDay() + 6) % 7;
   return [...Array<null>(pad).fill(null), ...Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => new Date(year, month, i + 1))];
 }
-
-export const MEDALS = [
-  ['firstWorkout', 'First workout'], ['firstRecord', 'First record'], ['workouts10', '10 workouts'], ['tonne1', '1 tonne lifted'],
-  ['sets100', '100 sets'], ['hours10', '10 hours'], ['tonnes10', '10 tonnes lifted'], ['workouts50', '50 workouts'],
-  ['hours50', '50 hours'], ['workouts100', '100 workouts'], ['tonnes100', '100 tonnes lifted'], ['sets1000', '1,000 sets'],
-] as const;
-
-export function medalsOf(sessions: Session[]): Set<string> {
-  const all = sessions.filter(isCompleted);
-  const n = all.length;
-  const sets = all.reduce((x, s) => x + workingSets(s), 0);
-  const kg = all.reduce((x, s) => x + volume(s), 0);
-  const h = all.reduce((x, s) => x + Math.max(0, (s.end ?? s.start) - s.start), 0) / 3600000;
-  const won: Record<(typeof MEDALS)[number][0], boolean> = {
-    firstWorkout: n >= 1, workouts10: n >= 10, workouts50: n >= 50, workouts100: n >= 100,
-    tonne1: kg >= 1000, tonnes10: kg >= 10000, tonnes100: kg >= 100000,
-    sets100: sets >= 100, sets1000: sets >= 1000, hours10: h >= 10, hours50: h >= 50,
-    firstRecord: all.some((s) => personalBests(s, all).length > 0),
-  };
-  return new Set(MEDALS.map((m) => m[0]).filter((m) => won[m]));
-}

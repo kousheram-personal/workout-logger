@@ -2,17 +2,14 @@ import type { Ctx } from '../App';
 import type { Session } from '../types';
 import { saveSettings } from '../db';
 import { unlockAudio, useNow } from '../device';
-import { PLAN, dayKind, doneThisWeek, isCompleted, nextWorkout, planWeek, plannedSets, reviewDue } from '../logic/plan';
+import { MUSCLES, PLAN, dayKind, doneThisWeek, isCompleted, nextWorkout, planWeek, plannedSets, reviewDue, weekPlan } from '../logic/plan';
 import { exportOverdue } from '../logic/export';
-import { personalBests, volume, workingSets } from '../logic/stats';
+import { musclesOf, workingSets } from '../logic/stats';
 import { addDays, fmtDay, fmtDuration, mondayOf, parseYmd, startOfDay, ymd } from '../logic/dates';
 import { BodyMap } from '../BodyMap';
 import { startWorkout } from '../start';
+import { num } from '../logic/session';
 import { Icon, go } from '../ui';
-import { ExerciseList } from './Train';
-
-/** "850 kg" or "14.4 t". */
-export const weightText = (kg: number) => (kg < 1000 ? [String(Math.round(kg)), 'kg'] : [String(Math.round(kg / 100) / 10), 't']);
 
 export function Today(ctx: Ctx) {
   const { sessions, settings } = ctx;
@@ -24,7 +21,6 @@ export function Today(ctx: Ctx) {
   const review = reviewDue(now, settings.planStart, settings.dismissedReviews);
   const exportDays = exportOverdue(settings.lastExportAt, sessions, now);
   const w = PLAN.workouts[next];
-  const sets = w.slots.reduce((n, x) => n + x.sets, 0);
 
   return (
     <div className="today">
@@ -39,19 +35,14 @@ export function Today(ctx: Ctx) {
         <h2>{kind === 'rest' ? 'Rest day' : kind === 'optional' ? 'Day off' : w.title}</h2>
         <div className="hero-sub">
           <BodyMap sets={plannedSets(next)} mini />
-          <span>{active ? `Started ${fmtDuration(now - active.start)} ago` : kind === 'train' ? `${w.slots.length} exercises, ${sets} sets` : <>{kind === 'optional' && 'Optional: slow jog and stretching, or rest'}<span className="up-next">Up next: {w.title}</span></>}</span>
+          <span>{active ? `Started ${fmtDuration(now - active.start)} ago` : kind === 'train' ? Object.keys(plannedSets(next)).join(', ') : <>{kind === 'optional' && 'Optional: slow jog and stretching, or rest'}<span className="up-next">Up next: {w.title}</span></>}</span>
         </div>
         {active ? <button className="btn day big" onClick={() => { unlockAudio(); go('workout'); }}><Icon n="play" />Resume</button>
           : kind === 'train' ? <button className="btn day big" onClick={() => startWorkout(next, ctx)}><Icon n="play" />Start workout</button>
           : <button className="btn big" onClick={() => go('train')}><Icon n="play" />Train anyway</button>}
       </section>
 
-      <div className="choices" role="group" aria-label="Your workouts">
-        {PLAN.rotation.map((k) => <button key={k} onClick={() => go(`train/${k}`)}>{PLAN.workouts[k].title}</button>)}
-      </div>
-
-      <WeekRow sessions={sessions} now={now} />
-      <WeekStats sessions={sessions} now={now} />
+      <Week sessions={sessions} now={now} />
 
       {review && (
         <div className="notice">
@@ -70,7 +61,6 @@ export function Today(ctx: Ctx) {
         </div>
       )}
 
-      <ExerciseList k={next} {...ctx} />
     </div>
   );
 }
@@ -80,7 +70,7 @@ function WeekRow({ sessions, now }: { sessions: Session[]; now: number }) {
   const mon = mondayOf(now);
   const done = new Set(sessions.filter(isCompleted).map((s) => ymd(s.start)));
   return (
-    <button className="card days" aria-label="Open the calendar" onClick={() => go('history')}>
+    <button className="days" aria-label="Open the calendar" onClick={() => go('history')}>
       {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((t, i) => {
         const day = addDays(mon, i);
         const on = done.has(ymd(day));
@@ -91,26 +81,33 @@ function WeekRow({ sessions, now }: { sessions: Session[]; now: number }) {
   );
 }
 
-function WeekStats({ sessions, now }: { sessions: Session[]; now: number }) {
+/** What was done this week, and how far each muscle is with the sets the plan gives it in a week. */
+function Week({ sessions, now }: { sessions: Session[]; now: number }) {
   const mon = +mondayOf(now);
-  const week = sessions.filter((s) => isCompleted(s) && s.start >= mon);
+  const week = sessions.filter((s) => isCompleted(s) && s.start >= mon).sort((a, b) => a.start - b.start);
   const done = Math.min(5, doneThisWeek(sessions, now).length);
-  const [v, unit] = weightText(week.reduce((n, s) => n + volume(s), 0));
+  const sets = musclesOf(week);
+  const share = MUSCLES.reduce((n, m) => n + Math.min(sets[m] ?? 0, weekPlan[m]), 0) / MUSCLES.reduce((n, m) => n + weekPlan[m], 0);
   return (
     <>
       <h2 className="kicker">This week</h2>
       <section className="card week">
-        <dl>
-          <div><dt>Lifted</dt><dd>{v}<small> {unit}</small></dd></div>
-          <div><dt>Sets</dt><dd>{week.reduce((n, s) => n + workingSets(s), 0)}</dd></div>
-          <div><dt>Records</dt><dd>{week.reduce((n, s) => n + personalBests(s, sessions).length, 0)}</dd></div>
-        </dl>
-        <div className="ring-box">
-          <svg className="ring" viewBox="0 0 100 100" role="img" aria-label={`${done} of 5 workouts done this week`}>
-            <circle cx="50" cy="50" r="42" /><circle className="on" cx="50" cy="50" r="42" pathLength="100" strokeDasharray={`${done * 20} 100`} />
-          </svg>
-          <small>{done}/5 days</small>
-        </div>
+        <WeekRow sessions={sessions} now={now} />
+        <p className="count"><b>{done}</b> of 5 workouts done</p>
+        <div className="five" aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= done ? 'on' : ''} />)}</div>
+        {week.length > 0 ? (
+          <ul className="lines tap">{week.map((s) => {
+            const n = workingSets(s);
+            const facts = [fmtDay(s.start), fmtDuration((s.end ?? s.start) - s.start), n ? `${n} ${n === 1 ? 'set' : 'sets'}` : '', s.cardio?.done ? `cardio${s.cardio.minutes ? ` ${num(s.cardio.minutes)} min` : ''}` : ''];
+            return <li key={s.id}><button onClick={() => go(`session/${s.id}`)}><i className="did"><Icon n="check" /></i><span className="grow">{s.title}<small>{facts.filter(Boolean).join(', ')}</small></span><Icon n="go" /></button></li>;
+          })}</ul>
+        ) : <p className="muted">Nothing yet. Finished workouts show up here.</p>}
+      </section>
+      <section className="card">
+        <div className="card-head"><h2>Body progress</h2><button className="link" onClick={() => go('body')}>Details</button></div>
+        <BodyMap sets={sets} goal={weekPlan} />
+        <p className="legend" aria-hidden="true">Not yet<i /><i /><i /><i /><i />Week complete</p>
+        <p className="covered"><b>{Math.floor(share * 100)}%</b> of this week's sets</p>
       </section>
     </>
   );

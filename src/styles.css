@@ -229,8 +229,8 @@ label .num { display: block; color: var(--ink); font: 700 19px/1 var(--f); }
 .after { margin-top: 10px; }
 .train .shout { margin: 4px 0 14px; }
 .train .kicker { margin-top: 10px; }
-.train .choices, .today .choices { flex-wrap: nowrap; gap: 6px; }
-.train .choices button, .today .choices button { flex: 1 1 auto; padding: 4px 6px; font-size: 15px; }
+.train .choices { flex-wrap: nowrap; gap: 6px; }
+.train .choices button { flex: 1 1 auto; padding: 4px 6px; font-size: 15px; }
 .summary > header { padding: 14px 2px 0; }
 .head + .stack, .head + .notice { margin-top: 10px; }
 
@@ -262,22 +262,20 @@ label .num { display: block; color: var(--ink); font: 700 19px/1 var(--f); }
 .hero h2 { font-size: 34px; line-height: 1.1; margin: 8px 96px 8px 0; letter-spacing: -.02em; }
 .hero-sub { display: flex; align-items: center; gap: 10px; min-height: 38px; margin: 0 80px 18px 0; color: #c4c4c4; font-size: 14.5px; }
 .up-next { display: block; }
-.days { display: flex; justify-content: space-between; width: 100%; padding: 16px 18px; }
+.days { display: flex; justify-content: space-between; width: 100%; }
 .days span { display: grid; justify-items: center; gap: 8px; font: 700 12px/1 var(--f); color: var(--dim); }
 .days .today { color: var(--ink); }
 .days i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--well); color: var(--sage); }
 .days .today i { box-shadow: 0 0 0 2px var(--ink); }
 .days .on i { background: var(--ink); color: var(--on-ink); }
 .days svg { width: 17px; }
-.week { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 0; padding: 18px 20px; }
-.week dl { flex: 1; display: flex; justify-content: space-between; gap: 8px; padding-right: 10px; }
-.week dt, .tiles dt { font: 700 11.5px/1.3 var(--f); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
-.week dd { font: 800 26px/1.3 var(--f); }
-.week dd small, .tiles dd small { display: inline; font-size: 15px; }
-.ring-box { text-align: center; }
-.ring { width: 54px; display: block; margin: 0 auto 4px; }
-.ring circle { fill: none; stroke: var(--well); stroke-width: 12; }
-.ring .on { stroke: var(--accent); transform: rotate(-90deg); transform-origin: 50px 50px; }
+.screen .week { margin-top: 0; }
+.count { margin: 18px 0 8px; } .count b { font: 800 26px/1 var(--f); }
+.week .lines { margin-top: 8px; } .week .muted { margin-top: 12px; }
+.did { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sage-soft); color: var(--sage); }
+.did svg { width: 17px; }
+.tiles dt { font: 700 11.5px/1.3 var(--f); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.tiles dd small { display: inline; font-size: 15px; }
 section > ul.card { margin-top: 0; }
 
 .chip { background: var(--hue, var(--soft)); opacity: 1; width: 4px; }
@@ -303,14 +301,7 @@ section > ul.card { margin-top: 0; }
 .heat-days span { height: auto; align-self: center; width: auto; }
 .heat i { aspect-ratio: 1; border-radius: 6px; background: #272727; }
 .heat .l1 { background: var(--h1); } .heat .l2 { background: var(--h2); } .heat .l3 { background: var(--h3); } .heat .l4 { background: var(--h4); }
-.medals { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 16px 6px; }
-.medals li { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: 12.5px; font-weight: 600; line-height: 1.25; }
-.medals .off { color: var(--dim); }
-.medals .off img { filter: grayscale(1) brightness(.5); }
 .bars i { background: var(--accent); border-radius: 7px; }
-.won { border-color: var(--accent); }
-.won .medals img { width: 84px; height: 84px; animation: pop .8s cubic-bezier(.2, 1.5, .4, 1) .5s backwards; }
-@keyframes pop { from { transform: scale(.3) rotate(-25deg); opacity: 0; } }
 
 /* Workout */
 .sticky { background: rgba(10, 10, 10, .96); }

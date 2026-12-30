@@ -31,7 +31,7 @@ export function About() {
       <h2>Your data</h2>
       <p>Everything stays in this browser on this device. Nothing is sent anywhere. Save a backup now and then, because clearing the browser's data also clears this log.</p>
       <h2>Credits</h2>
-      <p>Based on GymMane by InlitX (github.com/InlitX/GymMane). The look, body map, medals and runner come from GymMane, changed for this app in December 2026.</p>
+      <p>Based on GymMane by InlitX (github.com/InlitX/GymMane). The look, body map and runner come from GymMane, changed for this app in December 2026.</p>
       <p>Font: Nunito, under the SIL Open Font License.</p>
       <p>This app is free software under the GNU General Public License, version 3, and comes with no warranty. Source code and licence: github.com/kousheram-personal/workout-logger.</p>
     </div>

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { BodyEntry, MobilityDay, Session, WorkoutKey } from '../types';
-import { ALL_SLOTS, PLAN, nextWorkout, week1Of, weightKey } from './plan';
+import { ALL_SLOTS, MUSCLES, PLAN, nextWorkout, week1Of, weekPlan, weightKey } from './plan';
 import { applySession, startingWeights, suggest, workingWeights } from './progression';
 import { createSession, defaultReps, describeSets, newSet, previousFor, swapEntry, units } from './session';
 import { parseWorkoutCsv, splitNew, workoutCsv } from './csv';
 import { ymd } from './dates';
-import { heat, medalsOf, monthDays } from './stats';
+import { heat, monthDays, musclesOf } from './stats';
 import { exportOverdue, marksAfter, pickExport } from './export';
 
 const at = (d: string, h = 7) => +new Date(`${d}T${String(h).padStart(2, '0')}:18:00`);
@@ -201,7 +201,14 @@ describe('section 6, export screen', () => {
   });
 });
 
-it('calendar, consistency grid and medals', () => {
+it('all five workouts together give every muscle its planned week', () => {
+  const week = PLAN.rotation.map((k) => fresh(k, '2027-01-05'));
+  week.forEach((s) => s.entries.forEach((e) => fill(s, e.slotId!, 8)));
+  expect(musclesOf(week)).toEqual(weekPlan);
+  expect(Object.keys(weekPlan)).toEqual(MUSCLES);
+});
+
+it('calendar and consistency grid', () => {
   // January 2027 starts on a Friday.
   const jan = monthDays(2027, 0);
   expect(jan.slice(0, 4)).toEqual([null, null, null, null]);
@@ -209,10 +216,8 @@ it('calendar, consistency grid and medals', () => {
   expect(monthDays(2028, 1).filter(Boolean)).toHaveLength(29);
 
   const s = fresh('push', '2027-01-04');
-  expect(medalsOf([s]).size).toBe(0); // nothing ticked yet
   fill(s, 'push-bench', 10);
   s.status = 'done';
-  expect([...medalsOf([s])]).toEqual(['firstWorkout', 'tonne1']); // 3 x 10 x 45 kg
   const grid = heat([s], at('2027-01-04'), 12);
   expect(grid).toHaveLength(12);
   expect(grid.flat().filter((d) => d.level)).toEqual([{ at: +new Date(2027, 0, 4), level: 4 }]);
