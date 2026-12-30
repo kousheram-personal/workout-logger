@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Ctx } from '../App';
 import type { Entry, Session, SetRow, SetType, Variant } from '../types';
-import { db, mutate, saveSettings, setRest, toggleMobility } from '../db';
+import { db, mutate, saveSettings, setRest, toggleWorkoutMobility } from '../db';
 import { buzz, unlockAudio, useNow, wakeLockSupported } from '../device';
 import { ALL_SLOTS, isCompleted, planWeek, targetLeft } from '../logic/plan';
 import { suggest } from '../logic/progression';
@@ -119,7 +119,7 @@ function MobilityBlock({ s }: { s: Session }) {
   return (
     <section className="card">
       <div className="card-head"><h2>Mobility first</h2><button className="link" onClick={() => mutate(s.id, (x) => { x.mobilitySkipped = true; })}>Skip or close</button></div>
-      <MobilityList when="before" date={ymd(s.start)} onToggle={(k) => toggleMobility(ymd(s.start), k)} />
+      <MobilityList when="before" done={s.mobility ?? []} onToggle={(k) => toggleWorkoutMobility(s.id, ymd(s.start), k)} />
     </section>
   );
 }

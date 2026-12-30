@@ -7,8 +7,7 @@ import { Head, Icon } from '../ui';
 
 type When = 'before' | 'evening' | 'saturday';
 
-export function MobilityList({ when, date, onToggle }: { when: When; date: string; onToggle: (key: string) => void }) {
-  const done = useLiveQuery(async () => (await db.mobility.get(date))?.done ?? [], [date]) ?? [];
+export function MobilityList({ when, done, onToggle }: { when: When; done: string[]; onToggle: (key: string) => void }) {
   return (
     <ul className="mob">
       {PLAN.mobility.filter((m) => m.when.includes(when)).map((m) => {
@@ -32,6 +31,7 @@ export function MobilityList({ when, date, onToggle }: { when: When; date: strin
 export function Mobility() {
   const [date, setDate] = useState(() => ymd(Date.now()));
   const today = ymd(Date.now());
+  const done = useLiveQuery(async () => (await db.mobility.get(date))?.done ?? [], [date]) ?? [];
   const toggle = (k: string) => toggleMobility(date, k);
   return (
     <div>
@@ -41,9 +41,9 @@ export function Mobility() {
         <b>{date === today ? 'Today' : fmtDayYear(parseYmd(date))}</b>
         <button className="icon-btn" aria-label="Day after" disabled={date >= today} onClick={() => setDate(ymd(addDays(parseYmd(date), 1)))}><Icon n="go" /></button>
       </div>
-      <h2>Before gym</h2><MobilityList when="before" date={date} onToggle={toggle} />
-      <h2>Evening</h2><MobilityList when="evening" date={date} onToggle={toggle} />
-      <h2>Saturday</h2><MobilityList when="saturday" date={date} onToggle={toggle} />
+      <h2>Before gym</h2><MobilityList when="before" done={done} onToggle={toggle} />
+      <h2>Evening</h2><MobilityList when="evening" done={done} onToggle={toggle} />
+      <h2>Saturday</h2><MobilityList when="saturday" done={done} onToggle={toggle} />
     </div>
   );
 }

@@ -93,10 +93,22 @@ export const useSessions = () => useLiveQuery(() => db.sessions.toArray(), []);
 export const useWeightEvents = () => useLiveQuery(() => db.weightEvents.toArray(), []);
 export const useRest = () => useLiveQuery(async () => ((await db.kv.get('rest'))?.value as Rest | undefined) ?? null, []);
 
-export async function toggleMobility(date: string, key: string) {
-  await db.transaction('rw', db.mobility, async () => {
-    const day = (await db.mobility.get(date)) ?? { date, done: [], savedAt: 0 };
-    const done = day.done.includes(key) ? day.done.filter((x) => x !== key) : [...day.done, key];
-    await db.mobility.put({ date, done, savedAt: Date.now() });
-  });
+async function setMobility(date: string, key: string, on: boolean) {
+  const day = await db.mobility.get(date);
+  const done = (day?.done ?? []).filter((x) => x !== key);
+  await db.mobility.put({ date, done: on ? [...done, key] : done, savedAt: Date.now() });
 }
+
+export const toggleMobility = (date: string, key: string) =>
+  db.transaction('rw', db.mobility, async () => setMobility(date, key, !(await db.mobility.get(date))?.done.includes(key)));
+
+/** A tick inside a workout: it belongs to that workout, and is noted for the day as well. */
+export const toggleWorkoutMobility = (id: string, date: string, key: string) =>
+  db.transaction('rw', db.sessions, db.mobility, async () => {
+    const on = await mutate(id, (s) => {
+      const had = !!s.mobility?.includes(key);
+      s.mobility = had ? s.mobility!.filter((x) => x !== key) : [...(s.mobility ?? []), key];
+      return !had;
+    });
+    if (on !== undefined) await setMobility(date, key, on);
+  });

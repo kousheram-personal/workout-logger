@@ -517,3 +517,21 @@ test('themes: every one can be picked, and the choice stays', async ({ page }) =
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'sunrise');
   for (const r of ['today', 'history', 'progress', 'body', 'settings', 'plan/push']) { await to(page, r); await page.waitForTimeout(400); await shot(page, `e-${r.replace('/', '-')}`); }
 });
+
+test('a new workout starts with no mobility ticked', async ({ page }) => {
+  await open(page, '2027-01-04T07:18:00');
+  const ankle = page.getByRole('button', { name: 'Banded ankle drives done' }).first();
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  await expect(ankle).toHaveAttribute('aria-pressed', 'false');
+  await ankle.click();
+  await expect(ankle).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(ankle, 'kept in the same workout').toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Discard workout' }).click();
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  await expect(page.getByText('Mobility first')).toBeVisible();
+  await expect(page.locator('.mob .tick[aria-pressed=true]')).toHaveCount(0);
+  await to(page, 'mobility');
+  await expect(ankle, 'the day keeps what was done').toHaveAttribute('aria-pressed', 'true');
+});

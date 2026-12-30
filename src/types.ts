@@ -108,6 +108,8 @@ export interface Session {
   separate: string[];
   cardio: Cardio | null;
   mobilitySkipped?: boolean;
+  /** Mobility ticked in this workout. The day's own list, for the Mobility screen and the export, is kept separately. */
+  mobility?: string[];
   imported?: boolean;
 }
 

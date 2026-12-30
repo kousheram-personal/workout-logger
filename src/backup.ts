@@ -40,7 +40,7 @@ const okCardio = (c: unknown) =>
   c === null || (isObj(c) && ['treadmill', 'walking', 'cycling', 'elliptical'].includes(c.type as string) && ['minutes', 'km', 'avgHr', 'maxHr'].every((k) => nn(c[k])) && str(c.notes) && typeof c.done === 'boolean');
 const okSession = (s: Obj) =>
   str(s.id) && str(s.title) && ['active', 'done'].includes(s.status as string) && [null, 'push', 'pull', 'legs', 'upper', 'lower'].includes(s.workoutId as string | null) &&
-  n(s.start) && nn(s.end) && n(s.savedAt) && str(s.description) && Array.isArray(s.separate) && s.separate.every(str) && list(s.entries, okEntry) && okCardio(s.cardio);
+  n(s.start) && nn(s.end) && n(s.savedAt) && str(s.description) && Array.isArray(s.separate) && s.separate.every(str) && (s.mobility === undefined || (Array.isArray(s.mobility) && s.mobility.every(str))) && list(s.entries, okEntry) && okCardio(s.cardio);
 
 const okSlot = (s: Obj) =>
   ['id', 'name', 'hevy', 'muscle', 'best'].every((k) => str(s[k])) && ['sets', 'repMin', 'repMax', 'step', 'rest'].every((k) => n(s[k])) && nn(s.start) &&
