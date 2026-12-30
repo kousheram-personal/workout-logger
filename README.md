@@ -35,6 +35,7 @@ Open it once from the new icon while online. After that it works offline. Always
 - `src/plan.json`: the original training plan. Changes made in the app (More > Edit plan) are saved on the device, in the settings.
 - `src/logic/`: rotation, progression, suggestions, statistics and CSV, with tests.
 - `src/screens/`: one file per screen.
+- `src/themes.css`: colours of the themes, made by `tools/themes.py`.
 
 Working weights are not stored. They are recalculated from the starting weights, manual edits and finished sessions, so correcting or deleting an old session also corrects the weights.
 

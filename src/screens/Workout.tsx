@@ -3,7 +3,7 @@ import type { Ctx } from '../App';
 import type { Entry, Session, SetRow, SetType, Variant } from '../types';
 import { db, mutate, saveSettings, setRest, toggleMobility } from '../db';
 import { buzz, unlockAudio, useNow, wakeLockSupported } from '../device';
-import { ALL_SLOTS, SLOT, isCompleted, planWeek, targetLeft } from '../logic/plan';
+import { ALL_SLOTS, isCompleted, planWeek, targetLeft } from '../logic/plan';
 import { suggest } from '../logic/progression';
 import { defaultReps, describeSets, moveUnit, newSet, num, previousFor, setOrder, swapEntry, units, type Previous, type Unit } from '../logic/session';
 import { fmtClock, fmtDayYear, fromLocalInput, toLocalInput, ymd } from '../logic/dates';
@@ -263,7 +263,6 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
 
 function EntryHead({ e, tag, onMenu, onNote }: { e: Entry; tag?: string; onMenu: () => void; onNote: (v: string) => void }) {
   const [noteOpen, setNoteOpen] = useState(false);
-  const slot = e.slotId && !e.swapped ? SLOT[e.slotId] : undefined;
   return (
     <div className={e.skipped ? 'ex-head skipped' : 'ex-head'}>
       <div className="card-head">
@@ -273,7 +272,6 @@ function EntryHead({ e, tag, onMenu, onNote }: { e: Entry; tag?: string; onMenu:
       {e.skipped ? <p className="muted">Skipped</p> : (
         <>
           <p className="chips"><span>{e.muscle}</span>{e.target && <span>{range(e.target.repMin, e.target.repMax)} reps</span>}{e.assisted && <span>kg = assistance</span>}</p>
-          {(slot?.best || slot?.note) && <p className="hint">{slot.best && <>Best {slot.best}. </>}{slot.note}</p>}
           {e.note || noteOpen
             ? <Note label={`Note for ${e.name}`} placeholder="Your note" value={e.note} onChange={onNote} />
             : <button className="link start" onClick={() => setNoteOpen(true)}>Add note</button>}

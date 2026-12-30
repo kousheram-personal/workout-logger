@@ -211,7 +211,7 @@ test('history, progress, body, mobility, import and backup', async ({ page }) =>
   await page.getByRole('button', { name: 'Past session' }).click();
   await shot(page, '14-add-past', false);
   await page.getByRole('button', { name: 'Add and fill in sets' }).click();
-  await expect(page.locator('.prev').first()).toHaveText('45 x 10'); await expect(page.getByText('Best 50 x 10')).toBeVisible();
+  await expect(page.locator('.prev').first()).toHaveText('45 x 10');
   await logAll(page, '10');
   await shot(page, '15-edit-session');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
@@ -288,7 +288,7 @@ test('fits 360 px and a desktop', async ({ page }) => {
   await expect(page.getByText('Rest day')).toBeVisible();
   for (const [w, h] of [[360, 740], [1280, 800]]) {
     await page.setViewportSize({ width: w, height: h });
-    for (const r of ['today', 'train', 'plan', 'history', 'progress', 'body', 'more', 'mobility', 'export', 'settings', 'about']) {
+    for (const r of ['today', 'train', 'plan', 'theme', 'history', 'progress', 'body', 'more', 'mobility', 'export', 'settings', 'about']) {
       await to(page, r);
       await page.waitForTimeout(50);
       await fits(page);
@@ -399,7 +399,7 @@ test('every exercise of every day shows its own three sets with kg and reps, and
     await page.getByRole('button', { name: 'Start workout' }).click();
     await expect(page.locator('.ex-part')).toHaveCount(w.slots.length);
     await expect(page.locator('.workout img')).toHaveCount(0);
-    await expect(page.getByText(/Last time|^Left$|Warm-up/)).toHaveCount(0);
+    await expect(page.getByText(/Last time|^Left$|Warm-up|^Best |ankle|plates|stretch/)).toHaveCount(0);
     for (const [i, x] of w.slots.entries()) {
       const part = page.locator('.ex-part').nth(i);
       await expect(part.getByRole('heading')).toContainText(x.name);
@@ -491,4 +491,29 @@ test('edit the plan: change, add, pair, move, remove, undo and go back', async (
   await page.getByRole('button', { name: 'Use original plan' }).click();
   await expect.poll(names).toEqual(['Bench press', 'Push-up', 'Dumbbell shoulder press', 'Cable lateral raise', 'Triceps pushdown']);
   await expect(page.getByRole('button', { name: 'Edit Bench press' })).toContainText('3 sets (6-10), 50 kg');
+});
+
+test('themes: every one can be picked, and the choice stays', async ({ page }) => {
+  await open(page, '2027-01-11T09:00:00');
+  await seed(page, WEEK);
+  await to(page, 'more');
+  await page.getByRole('button', { name: /^Theme/ }).click();
+  const looks = page.locator('.look');
+  await expect(looks).toHaveCount(13);
+  await expect(page.getByRole('button', { name: 'Charcoal' })).toHaveAttribute('aria-pressed', 'true');
+  await shot(page, 'd-themes');
+  const base = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const seen = new Set([await base()]);
+  for (let i = 1; i < 13; i++) {
+    await looks.nth(i).click();
+    await expect(looks.nth(i)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', (await looks.nth(i).getAttribute('data-theme'))!);
+    seen.add(await base());
+  }
+  expect(seen.size).toBeGreaterThan(11);
+  await page.getByRole('button', { name: 'Sunrise' }).click();
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#fff5ec');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'sunrise');
+  for (const r of ['today', 'history', 'progress', 'body', 'settings', 'plan/push']) { await to(page, r); await page.waitForTimeout(400); await shot(page, `e-${r.replace('/', '-')}`); }
 });

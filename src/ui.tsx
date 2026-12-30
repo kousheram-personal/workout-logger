@@ -109,6 +109,7 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   go: 'M9 5l7 7-7 7',
   up: 'M5 15l7-7 7 7',
+  theme: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 3.5v17M12 8h7.5M12 12h8.5M12 16h7.5',
   down: 'M5 9l7 7 7-7',
   list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
 } as const;

@@ -15,7 +15,6 @@ export interface Slot {
   step: number;
   rest: number;
   best: string;
-  note?: string;
   group?: string;
   pair?: string;
   assisted?: boolean;
@@ -155,6 +154,7 @@ export interface Settings {
   workoutsExportedTo: number;
   bodyExportedTo: number;
   dismissedReviews: number[];
+  theme: string;
   /** The five workouts as changed by the user; null is the original plan. */
   plan: Plan['workouts'] | null;
 }

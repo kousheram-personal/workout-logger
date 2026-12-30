@@ -44,7 +44,7 @@ const okSession = (s: Obj) =>
 
 const okSlot = (s: Obj) =>
   ['id', 'name', 'hevy', 'muscle', 'best'].every((k) => str(s[k])) && ['sets', 'repMin', 'repMax', 'step', 'rest'].every((k) => n(s[k])) && nn(s.start) &&
-  ['note', 'group', 'pair', 'nextText'].every((k) => s[k] === undefined || str(s[k]));
+  ['group', 'pair', 'nextText'].every((k) => s[k] === undefined || str(s[k]));
 const okPlan = (p: unknown) =>
   p === null || (isObj(p) && PLAN.rotation.every((k) => { const w = p[k]; return isObj(w) && str(w.title) && list(w.slots, okSlot) && (w.slots as unknown[]).length > 0; }));
 

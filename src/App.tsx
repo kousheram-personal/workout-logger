@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { beep, buzz, useNow, useWakeLock } from './device';
 import { db, setRest, useRest, useSessions, useSettings, useWeightEvents, type Rest } from './db';
 import type { Session, Settings, WeightEvent } from './types';
@@ -7,6 +7,8 @@ import { Icon, Overlays, go, useRoute } from './ui';
 import { Today } from './screens/Today';
 import { PlanScreen } from './screens/Plan';
 import { setPlan } from './logic/plan';
+import { ThemeScreen } from './screens/Theme';
+import { applyTheme } from './themes';
 import { Train } from './screens/Train';
 import { SessionScreen } from './screens/Workout';
 import { Summary } from './screens/Summary';
@@ -42,6 +44,9 @@ export function App() {
     window.scrollTo(0, 0);
   }, [page, id]);
 
+  const theme = settings?.theme;
+  useLayoutEffect(() => { if (theme) applyTheme(theme); }, [theme]);
+
   const active = sessions?.find((s) => s.status === 'active');
   useWakeLock(!!settings?.keepAwake && !!active && page === 'workout');
 
@@ -65,6 +70,7 @@ export function App() {
       }
       case 'train': return <Train picked={id} {...ctx} />;
       case 'plan': return <PlanScreen picked={id} {...ctx} />;
+      case 'theme': return <ThemeScreen {...ctx} />;
       case 'history': return <History {...ctx} />;
       case 'progress': return <Progress {...ctx} />;
       case 'body': return <Body {...ctx} />;

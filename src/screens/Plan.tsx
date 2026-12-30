@@ -97,7 +97,6 @@ function SlotSheet({ slot, isNew, k, weight, step, onClose }: { slot: Slot; isNe
   const [rest, setRest] = useState<number | null>(slot.rest);
   const [assisted, setAssisted] = useState(!!slot.assisted);
   const [partner, setPartner] = useState(partnerOf(slots, slot.id)?.id ?? '');
-  const [note, setNote] = useState(slot.note ?? '');
   const shared = PLAN.rotation.filter((x) => PLAN.workouts[x].slots.some((y) => y.id !== slot.id && weightKey(y) === weightKey(slot))).map((x) => PLAN.workouts[x].title);
   const wrong = !name.trim() ? 'Give the exercise a name.'
     : !sets || sets > 10 ? 'Sets must be between 1 and 10.'
@@ -107,8 +106,6 @@ function SlotSheet({ slot, isNew, k, weight, step, onClose }: { slot: Slot; isNe
   const save = async () => {
     const next: Slot = { ...slot, name: name.trim(), muscle, sets: sets!, repMin: from!, repMax: to!, rest: Math.min(rest ?? 90, 900) };
     const signed = assisted && up ? -up : (up ?? 0);
-    if (note.trim()) next.note = note.trim();
-    else delete next.note;
     if (assisted) next.assisted = true;
     else delete next.assisted;
     if (isNew) Object.assign(next, { start: kg, step: signed });
@@ -141,7 +138,6 @@ function SlotSheet({ slot, isNew, k, weight, step, onClose }: { slot: Slot; isNe
         <option value="">Nothing, on its own</option>
         {slots.filter((x) => x.id !== slot.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select></label>
-      <label className="field">Note<input type="text" autoComplete="off" placeholder="Shown under the name" value={note} onChange={(e) => setNote(e.target.value)} /></label>
       {wrong && <p className="error" role="alert">{wrong}</p>}
       <div className="stack">
         <button className="btn primary" disabled={!!wrong} onClick={save}>{isNew ? 'Add' : 'Save'}</button>

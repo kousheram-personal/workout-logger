@@ -10,7 +10,7 @@ import { fmtDayYear, ymd } from '../logic/dates';
 import { Head, Icon, Num, Sheet, Switch, ask, go, toast } from '../ui';
 
 export function More() {
-  const items = [['plan', 'Edit plan', 'Exercises, sets, reps, weights and order', 'list'], ['mobility', 'Mobility', 'Before gym, evening and Saturday', 'stretch'], ['export', 'Export and import', 'CSV files', 'file'], ['settings', 'Settings', 'Weights, timer, backup', 'sliders'], ['about', 'About', 'Safety note, how the app decides, credits', 'info']] as const;
+  const items = [['plan', 'Edit plan', 'Exercises, sets, reps, weights and order', 'list'], ['theme', 'Theme', 'Colours of the app', 'theme'], ['mobility', 'Mobility', 'Before gym, evening and Saturday', 'stretch'], ['export', 'Export and import', 'CSV files', 'file'], ['settings', 'Settings', 'Weights, timer, backup', 'sliders'], ['about', 'About', 'Safety note, how the app decides, credits', 'info']] as const;
   return (
     <div>
       <Head title="More" back="today" />

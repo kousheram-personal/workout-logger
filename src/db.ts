@@ -29,7 +29,7 @@ export const db = new AppDb();
 
 export const DEFAULTS: Settings = {
   sound: true, vibration: true, keepAwake: false, planStart: PLAN.startDate,
-  lastExportAt: null, workoutsExportedTo: 0, bodyExportedTo: 0, dismissedReviews: [], plan: null,
+  lastExportAt: null, workoutsExportedTo: 0, bodyExportedTo: 0, dismissedReviews: [], theme: 'charcoal', plan: null,
 };
 
 export async function getSettings(): Promise<Settings> {
