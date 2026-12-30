@@ -1,0 +1,58 @@
+name: Test and deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write # the test report goes to the ci-report branch
+  pages: write
+  id-token: write
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/London
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install, test and build
+        shell: bash
+        run: |
+          mkdir -p report/screens
+          set -o pipefail
+          fail=0
+          if [ -f package-lock.json ]; then npm ci 2>&1 | tee report/install.txt; else npm install 2>&1 | tee report/install.txt; fi
+          npm test 2>&1 | tee report/unit.txt || fail=1
+          npm run build 2>&1 | tee report/build.txt || fail=1
+          if [ -d dist ]; then
+            npx playwright install --with-deps chromium > /dev/null
+            npm run e2e 2>&1 | tee report/e2e.txt || fail=1
+          fi
+          exit $fail
+      - name: Publish the test report
+        if: always()
+        run: |
+          cp package-lock.json report/ || true
+          echo "${{ github.sha }} ${{ job.status }}" > report/status.txt
+          cd report
+          git init -q -b ci-report
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Test report"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-report
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,70 @@
+{
+  "startDate": "2027-01-01",
+  "week1Start": "2027-01-04",
+  "rotation": ["push", "pull", "legs", "upper", "lower"],
+  "firstWorkout": "upper",
+  "workouts": {
+    "push": {
+      "title": "Push",
+      "slots": [
+        {"id": "push-bench", "name": "Bench press", "hevy": "Bench Press (Barbell)", "muscle": "Chest", "sets": 3, "repMin": 6, "repMax": 10, "start": 45, "step": 2.5, "warmup": [[20, 10], [35, 5]], "rest": 120, "best": "50 x 10", "note": "Use safety pins."},
+        {"id": "push-pushup", "name": "Push-up", "hevy": "Push Up", "muscle": "Chest", "sets": 3, "repMin": 8, "repMax": 12, "start": null, "step": 0, "warmup": [], "rest": 120, "best": "10 with band", "floorSet": 1, "nextText": "Use a lighter band or a lower bar", "note": "Set 1: 3-4 floor push-ups. Sets 2 and 3: band or raised bar."},
+        {"id": "push-shoulder", "name": "Dumbbell shoulder press", "hevy": "Shoulder Press (Dumbbell)", "muscle": "Shoulders", "sets": 3, "repMin": 8, "repMax": 12, "start": 12.5, "step": 2.5, "warmup": [[7.5, 10]], "rest": 90, "best": "15 x 10"},
+        {"id": "push-lateral", "name": "Cable lateral raise", "hevy": "Lateral Raise (Cable)", "muscle": "Shoulders", "group": "lateral", "pair": "A", "sets": 3, "repMin": 12, "repMax": 15, "start": 5, "step": 2.5, "warmup": [], "rest": 60, "best": "5 x 18", "note": "Go up by the machine's next plate."},
+        {"id": "push-pushdown", "name": "Triceps pushdown", "hevy": "Triceps Pushdown", "muscle": "Triceps", "pair": "A", "sets": 3, "repMin": 12, "repMax": 15, "start": 30, "step": 5, "warmup": [], "rest": 60, "best": "40 x 10"}
+      ]
+    },
+    "pull": {
+      "title": "Pull",
+      "slots": [
+        {"id": "pull-pullup", "name": "Assisted pull-up", "hevy": "Pull Up (Assisted)", "muscle": "Back", "assisted": true, "sets": 4, "repMin": 6, "repMax": 8, "start": 40, "step": -5, "warmup": [[50, 8]], "rest": 120, "best": "35 assistance x 10"},
+        {"id": "pull-row", "name": "Machine row", "hevy": "Iso-Lateral Row (Machine)", "muscle": "Back", "group": "row", "sets": 3, "repMin": 8, "repMax": 12, "start": 50, "step": 5, "warmup": [[30, 10]], "rest": 120, "best": "60 x 15"},
+        {"id": "pull-facepull", "name": "Face pull", "hevy": "Face Pull", "muscle": "Shoulders", "pair": "A", "sets": 3, "repMin": 10, "repMax": 12, "start": 25, "step": 5, "warmup": [], "rest": 60, "best": "30 x 10"},
+        {"id": "pull-hammer", "name": "Hammer curl", "hevy": "Hammer Curl (Dumbbell)", "muscle": "Biceps", "group": "hammer", "pair": "A", "sets": 3, "repMin": 10, "repMax": 12, "start": 10, "step": 2.5, "warmup": [], "rest": 60, "best": "12.5 x 10"},
+        {"id": "pull-backext", "name": "Back extension", "hevy": "Back Extension (Weighted Hyperextension)", "muscle": "Lower back", "sets": 2, "repMin": 12, "repMax": 12, "start": 10, "step": 5, "warmup": [], "rest": 90, "best": "10 x 15"}
+      ]
+    },
+    "legs": {
+      "title": "Legs",
+      "slots": [
+        {"id": "legs-hack", "name": "Hack squat", "hevy": "Hack Squat (Machine)", "muscle": "Quads", "sets": 3, "repMin": 8, "repMax": 10, "start": 50, "step": 5, "warmup": [[20, 10], [40, 5]], "rest": 120, "best": "60 x 10", "note": "Go deep. Stop before any pinch at the front of the ankle."},
+        {"id": "legs-goblet", "name": "Goblet squat, heels on plates", "hevy": "Goblet Squat", "muscle": "Quads", "sets": 2, "repMin": 8, "repMax": 8, "start": 12.5, "step": 2.5, "warmup": [], "rest": 120, "best": "", "note": "Heels on 2.5 kg plates. Depth practice; stop before any ankle pinch."},
+        {"id": "legs-legcurl", "name": "Seated leg curl", "hevy": "Seated Leg Curl (Machine)", "muscle": "Hamstrings", "group": "legcurl", "sets": 3, "repMin": 8, "repMax": 12, "start": 45, "step": 5, "warmup": [[25, 10]], "rest": 90, "best": "50 x 10"},
+        {"id": "legs-adductor", "name": "Adductor machine", "hevy": "Hip Adduction (Machine)", "muscle": "Adductors", "group": "adductor", "sets": 3, "repMin": 10, "repMax": 12, "start": 35, "step": 5, "warmup": [], "rest": 75, "best": "45 x 10", "note": "Slow, with a 2-second stretch when open."},
+        {"id": "legs-calf", "name": "Standing calf raise", "hevy": "Standing Calf Raise (Machine)", "muscle": "Calves", "sets": 3, "repMin": 10, "repMax": 15, "start": 60, "step": 5, "warmup": [], "rest": 75, "best": "65 x 15"}
+      ]
+    },
+    "upper": {
+      "title": "Upper",
+      "slots": [
+        {"id": "upper-incline", "name": "Incline dumbbell press", "hevy": "Incline Bench Press (Dumbbell)", "muscle": "Chest", "pair": "A", "sets": 3, "repMin": 8, "repMax": 12, "start": 17.5, "step": 2.5, "warmup": [[10, 10]], "rest": 90, "best": "20 x 10"},
+        {"id": "upper-pullup", "name": "Assisted pull-up", "hevy": "Pull Up (Assisted)", "muscle": "Back", "assisted": true, "pair": "A", "sets": 3, "repMin": 8, "repMax": 10, "start": 45, "step": -5, "warmup": [[50, 8]], "rest": 90, "best": "35 assistance x 10"},
+        {"id": "upper-row", "name": "Machine row", "hevy": "Iso-Lateral Row (Machine)", "muscle": "Back", "group": "row", "sets": 3, "repMin": 8, "repMax": 12, "start": 50, "step": 5, "warmup": [[30, 10]], "rest": 90, "best": "60 x 15"},
+        {"id": "upper-pushup", "name": "Push-up", "hevy": "Push Up", "muscle": "Chest", "pair": "B", "sets": 2, "repMin": 8, "repMax": 12, "start": null, "step": 0, "warmup": [], "rest": 60, "best": "10 with band", "nextText": "Use a lighter band or a lower bar", "note": "Band or raised bar."},
+        {"id": "upper-lateral", "name": "Cable lateral raise", "hevy": "Lateral Raise (Cable)", "muscle": "Shoulders", "group": "lateral", "pair": "B", "sets": 2, "repMin": 12, "repMax": 15, "start": 5, "step": 2.5, "warmup": [], "rest": 60, "best": "5 x 18"},
+        {"id": "upper-hammer", "name": "Hammer curl", "hevy": "Hammer Curl (Dumbbell)", "muscle": "Biceps", "group": "hammer", "pair": "C", "sets": 2, "repMin": 10, "repMax": 12, "start": 10, "step": 2.5, "warmup": [], "rest": 60, "best": "12.5 x 10"},
+        {"id": "upper-pushdown", "name": "Triceps pushdown", "hevy": "Triceps Pushdown", "muscle": "Triceps", "pair": "C", "sets": 2, "repMin": 10, "repMax": 12, "start": 30, "step": 5, "warmup": [], "rest": 60, "best": "40 x 10"}
+      ]
+    },
+    "lower": {
+      "title": "Lower",
+      "slots": [
+        {"id": "lower-rdl", "name": "Smith Romanian deadlift", "hevy": "Romanian Deadlift (Smith Machine)", "muscle": "Hamstrings", "sets": 3, "repMin": 8, "repMax": 10, "start": 60, "step": 5, "warmup": [[20, 10], [40, 6]], "rest": 120, "best": "70 x 10"},
+        {"id": "lower-legpress", "name": "Leg press", "hevy": "Leg Press (Machine)", "muscle": "Quads", "sets": 3, "repMin": 10, "repMax": 12, "start": 120, "step": 10, "warmup": [[60, 10], [90, 5]], "rest": 120, "best": "140 x 10"},
+        {"id": "lower-legcurl", "name": "Seated leg curl", "hevy": "Seated Leg Curl (Machine)", "muscle": "Hamstrings", "group": "legcurl", "sets": 3, "repMin": 8, "repMax": 12, "start": 45, "step": 5, "warmup": [[25, 10]], "rest": 90, "best": "50 x 10"},
+        {"id": "lower-adductor", "name": "Adductor machine", "hevy": "Hip Adduction (Machine)", "muscle": "Adductors", "group": "adductor", "sets": 3, "repMin": 10, "repMax": 12, "start": 35, "step": 5, "warmup": [], "rest": 75, "best": "45 x 10", "note": "Slow, with a 2-second stretch when open."},
+        {"id": "lower-calf", "name": "Standing calf raise", "hevy": "Standing Calf Raise (Machine)", "muscle": "Calves", "pair": "A", "sets": 2, "repMin": 12, "repMax": 15, "start": 60, "step": 5, "warmup": [], "rest": 60, "best": "65 x 15"},
+        {"id": "lower-legraise", "name": "Hanging leg raise", "hevy": "Hanging Leg Raise", "muscle": "Core", "pair": "A", "sets": 2, "repMin": 10, "repMax": 15, "start": null, "step": 0, "warmup": [], "rest": 60, "best": "15 reps", "nextText": "Use slower reps"}
+      ]
+    }
+  },
+  "mobility": [
+    {"id": "ankle", "when": ["before", "saturday"], "name": "Banded ankle drives", "dose": "2 x 10 each leg", "link": "https://m.youtube.com/watch?v=jI1WkcXZde4", "steps": ["Fix a thick band low behind you and loop it across the front of the ankle, as low as possible.", "Kneel on the other knee and move forward until the band is tight.", "Keep the heel down, push the knee slowly over the toes, hold 2 seconds, return.", "Stop just before any pinch at the front of the ankle. Add no weight on the knee."]},
+    {"id": "squathold", "when": ["before", "saturday"], "name": "Heels-raised squat hold", "dose": "2 x 40 seconds", "link": "https://www.fitandwell.com/exercise/flexibility/cant-keep-your-heels-down-when-you-squat-heres-what-it-means-and-three-exercises-thatll-help-fix-this-common-issue", "steps": ["Heels on 2.5 kg plates, feet a little wider than the hips.", "Hold a fixed rod at chest height and sit straight down.", "Chest up, breathe slowly. Use less help from the hands each week."]},
+    {"id": "rockback", "when": ["before", "saturday"], "name": "Groin rock-backs", "dose": "2 x 10 each side", "link": "https://www.physitrack.com/exercise-library/how-to-perform-the-adductor-rockback-exercise", "steps": ["Hands and knees, one leg straight out to the side.", "Back flat, push the hips slowly backward.", "Stop at a firm inner-thigh stretch, hold 2 seconds, return."]},
+    {"id": "wideleg", "when": ["evening", "saturday"], "name": "Seated wide-leg stretch", "dose": "2 x 60 seconds", "link": "", "steps": ["Sit on a folded towel, legs wide, knees pointing up.", "Lean forward from the hips without rounding the back."]},
+    {"id": "hipflexor", "when": ["evening", "saturday"], "name": "Hip flexor stretch", "dose": "60 seconds each side", "link": "https://theprehabguys.com/hip-flexor-stretch-basics/", "steps": ["Kneel on one knee and squeeze that side's glute.", "Shift slightly forward without arching the lower back."]},
+    {"id": "openbook", "when": ["evening", "saturday"], "name": "Upper-back rotations", "dose": "10 each side", "link": "https://elite-performance-institute.com/exercise-library/thoracic-mobility/thoracic-rotation-open-book/", "steps": ["Lie on your side with knees bent.", "Open the top arm behind you and follow the hand with your eyes."]},
+    {"id": "sidelunge", "when": ["saturday"], "name": "Supported side lunges", "dose": "3 x 8 each side", "link": "", "steps": ["Hold a rod and step wide.", "Sit into one hip while the other leg stays straight.", "Go only as low as you can without a pinch."]}
+  ]
+}
