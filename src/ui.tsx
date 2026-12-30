@@ -108,6 +108,9 @@ const PATHS = {
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
   plus: 'M12 5v14M5 12h14',
   go: 'M9 5l7 7-7 7',
+  up: 'M5 15l7-7 7 7',
+  down: 'M5 9l7 7 7-7',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
 } as const;
 export const Icon = ({ n }: { n: keyof typeof PATHS }) => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill={n === 'play' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={n === 'more' ? 3.4 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>

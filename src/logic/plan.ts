@@ -2,21 +2,43 @@ import raw from '../plan.json';
 import type { CardioType, Plan, Session, Slot, WorkoutKey } from '../types';
 import { addDays, daysBetween, mondayOf, parseYmd, startOfDay } from './dates';
 
-export const PLAN = raw as unknown as Plan;
-export const ALL_SLOTS: Slot[] = PLAN.rotation.flatMap((k) => PLAN.workouts[k].slots);
-export const SLOT: Record<string, Slot> = Object.fromEntries(ALL_SLOTS.map((s) => [s.id, s]));
-/** First plan slot with this exercise title, for muscle and display name. */
-export const slotByHevy = (hevy: string) => ALL_SLOTS.find((s) => s.hevy === hevy);
-export const MUSCLES = [...new Set(ALL_SLOTS.map((s) => s.muscle))];
-/** Working sets per muscle in one planned workout. */
-const PLANNED = Object.fromEntries(PLAN.rotation.map((k) => {
-  const m: Record<string, number> = {};
-  for (const x of PLAN.workouts[k].slots) m[x.muscle] = (m[x.muscle] ?? 0) + x.sets;
-  return [k, m];
-}));
-export const plannedSets = (k: WorkoutKey) => PLANNED[k];
+const slotsOf = (p: Plan) => p.rotation.flatMap((k) => p.workouts[k].slots);
+const ORIGINAL = raw as unknown as Plan;
+export const ORIGINAL_SLOTS: Slot[] = slotsOf(ORIGINAL);
+/** The muscles on the body drawing. */
+export const BODY_PARTS = [...new Set(ORIGINAL_SLOTS.map((s) => s.muscle))];
+
+/* The plan in use. setPlan replaces all of these together, and every import sees the new values. */
+export let PLAN: Plan;
+export let ALL_SLOTS: Slot[];
+export let SLOT: Record<string, Slot>;
+export let MUSCLES: string[];
 /** Working sets per muscle in all five workouts together. */
-export const weekPlan: Record<string, number> = Object.fromEntries(MUSCLES.map((m) => [m, PLAN.rotation.reduce((n, k) => n + (PLANNED[k][m] ?? 0), 0)]));
+export let weekPlan: Record<string, number>;
+/** Working sets per muscle in one planned workout. */
+let PLANNED: Record<string, Record<string, number>>;
+
+/** The user's own workouts, or null for the original plan. */
+export function setPlan(workouts: Plan['workouts'] | null) {
+  PLAN = workouts ? { ...ORIGINAL, workouts } : ORIGINAL;
+  ALL_SLOTS = slotsOf(PLAN);
+  SLOT = Object.fromEntries(ALL_SLOTS.map((s) => [s.id, s]));
+  MUSCLES = BODY_PARTS.filter((m) => ALL_SLOTS.some((s) => s.muscle === m));
+  PLANNED = {};
+  weekPlan = Object.fromEntries(MUSCLES.map((m) => [m, 0]));
+  for (const k of PLAN.rotation) {
+    const m: Record<string, number> = (PLANNED[k] = {});
+    for (const x of PLAN.workouts[k].slots) {
+      m[x.muscle] = (m[x.muscle] ?? 0) + x.sets;
+      if (x.muscle in weekPlan) weekPlan[x.muscle] += x.sets;
+    }
+  }
+}
+setPlan(null);
+
+/** First plan slot with this exercise title, for muscle and display name. */
+export const slotByHevy = (hevy: string) => ALL_SLOTS.find((s) => s.hevy === hevy) ?? ORIGINAL_SLOTS.find((s) => s.hevy === hevy);
+export const plannedSets = (k: WorkoutKey) => PLANNED[k];
 export const weightKey = (s: Slot) => s.group ?? s.id;
 
 /** Finished, with something actually logged in it. */

@@ -288,7 +288,7 @@ test('fits 360 px and a desktop', async ({ page }) => {
   await expect(page.getByText('Rest day')).toBeVisible();
   for (const [w, h] of [[360, 740], [1280, 800]]) {
     await page.setViewportSize({ width: w, height: h });
-    for (const r of ['today', 'train', 'history', 'progress', 'body', 'more', 'mobility', 'export', 'settings', 'about']) {
+    for (const r of ['today', 'train', 'plan', 'history', 'progress', 'body', 'more', 'mobility', 'export', 'settings', 'about']) {
       await to(page, r);
       await page.waitForTimeout(50);
       await fits(page);
@@ -435,4 +435,60 @@ test('every exercise of every day shows its own three sets with kg and reps, and
     await page.getByRole('button', { name: 'Discard workout' }).click();
     await page.getByRole('button', { name: 'Discard', exact: true }).click();
   }
+});
+
+test('edit the plan: change, add, pair, move, remove, undo and go back', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page, '2027-01-04T07:18:00');
+  await to(page, 'more');
+  await page.getByRole('button', { name: /Edit plan/ }).click();
+  await page.getByRole('group', { name: 'Workout' }).getByRole('button', { name: 'Push' }).click();
+  const names = () => page.locator('.plan-list .open').evaluateAll((l) => l.map((b) => b.getAttribute('aria-label')!.slice(5)));
+  await page.getByRole('button', { name: 'Edit Bench press' }).click();
+  await page.getByLabel('Sets').fill('4');
+  await page.getByLabel('Reps from').fill('12');
+  await expect(page.getByText('The lowest reps cannot be more than the highest.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await page.getByLabel('Reps from').fill('5');
+  await page.getByLabel('Weight', { exact: true }).fill('50');
+  await shot(page, 'c-edit', false);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Edit Bench press' })).toContainText('4 sets (5-10), 50 kg');
+  // A new one, alternating with the bench press.
+  await page.getByRole('button', { name: 'Add exercise' }).click();
+  await page.getByLabel('Exercise name').fill('Dips');
+  await shot(page, 'c-add', false);
+  await page.getByRole('button', { name: 'Add "Dips"' }).click();
+  await page.getByLabel('Muscle').selectOption('Triceps');
+  await page.getByLabel('Alternate with').selectOption('Bench press');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect.poll(names).toEqual(['Bench press', 'Dips', 'Push-up', 'Dumbbell shoulder press', 'Cable lateral raise', 'Triceps pushdown']);
+  // A known one shares its weight with the other days.
+  await page.getByRole('button', { name: 'Add exercise' }).click();
+  await page.getByRole('button', { name: 'Machine row' }).click();
+  await expect(page.getByText('The weight is shared with Pull and Upper.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Move Machine row up' }).click();
+  await expect.poll(names).toEqual(['Bench press', 'Dips', 'Push-up', 'Dumbbell shoulder press', 'Machine row', 'Cable lateral raise', 'Triceps pushdown']);
+  await page.getByRole('button', { name: 'Edit Push-up' }).click();
+  await page.getByRole('button', { name: 'Remove exercise' }).click();
+  await expect(page.getByText('Push-up removed')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Edit Push-up' })).toBeVisible();
+  await shot(page, 'c-plan');
+  // It is still there after a reload, and the workout uses it.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Edit Dips' })).toBeVisible();
+  await to(page, 'train/push');
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  await expect(page.locator('.ex-part')).toHaveCount(7);
+  await expect(page.getByLabel('Bench press, set 4, weight')).toHaveValue('50');
+  await expect(page.getByLabel('Bench press, set 4, reps')).toHaveValue('5');
+  await expect(page.locator('.ex-part').nth(1).getByRole('heading')).toContainText('Dips');
+  await expect(page.getByLabel('Machine row, set 1, weight')).toHaveValue('50');
+  await to(page, 'plan/push');
+  await page.getByRole('button', { name: 'Go back to the original plan' }).click();
+  await page.getByRole('button', { name: 'Use original plan' }).click();
+  await expect.poll(names).toEqual(['Bench press', 'Push-up', 'Dumbbell shoulder press', 'Cable lateral raise', 'Triceps pushdown']);
+  await expect(page.getByRole('button', { name: 'Edit Bench press' })).toContainText('3 sets (6-10), 50 kg');
 });

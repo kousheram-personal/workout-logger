@@ -47,10 +47,12 @@ export function createSession(
 }
 
 /** Exercises as shown: a pair done together is one unit. */
-export type Unit = { pair: string | null; entries: Entry[] };
+type UnitOf<T> = { pair: string | null; entries: T[] };
+export type Unit = UnitOf<Entry>;
+type Paired = { pair?: string };
 
-export function units(s: Pick<Session, 'entries' | 'separate'>): Unit[] {
-  const out: Unit[] = [];
+export function units<T extends Paired>(s: { entries: T[]; separate: string[] }): UnitOf<T>[] {
+  const out: UnitOf<T>[] = [];
   for (const e of s.entries) {
     if (e.pair && !s.separate.includes(e.pair)) {
       const u = out.find((x) => x.pair === e.pair);
@@ -61,7 +63,7 @@ export function units(s: Pick<Session, 'entries' | 'separate'>): Unit[] {
   return out;
 }
 
-export function moveUnit(s: Session, index: number, by: number) {
+export function moveUnit<T extends Paired>(s: { entries: T[]; separate: string[] }, index: number, by: number) {
   const u = units(s);
   const to = index + by;
   if (to < 0 || to >= u.length) return;

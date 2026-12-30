@@ -10,7 +10,7 @@ import { fmtDayYear, ymd } from '../logic/dates';
 import { Head, Icon, Num, Sheet, Switch, ask, go, toast } from '../ui';
 
 export function More() {
-  const items = [['mobility', 'Mobility', 'Before gym, evening and Saturday', 'stretch'], ['export', 'Export and import', 'CSV files', 'file'], ['settings', 'Settings', 'Weights, timer, backup', 'sliders'], ['about', 'About', 'Safety note, how the app decides, credits', 'info']] as const;
+  const items = [['plan', 'Edit plan', 'Exercises, sets, reps, weights and order', 'list'], ['mobility', 'Mobility', 'Before gym, evening and Saturday', 'stretch'], ['export', 'Export and import', 'CSV files', 'file'], ['settings', 'Settings', 'Weights, timer, backup', 'sliders'], ['about', 'About', 'Safety note, how the app decides, credits', 'info']] as const;
   return (
     <div>
       <Head title="More" back="today" />
@@ -41,7 +41,7 @@ export function About() {
 export function SettingsScreen({ sessions, settings, events }: Ctx) {
   const [edit, setEdit] = useState<string | null>(null);
   const st = workingWeights(events, sessions);
-  const rows = [...new Map(ALL_SLOTS.filter((s) => s.start !== null).map((s) => [weightKey(s), s])).values()].map((s) => {
+  const rows = [...new Map(ALL_SLOTS.filter((s) => st[weightKey(s)].weight !== null).map((s) => [weightKey(s), s])).values()].map((s) => {
     const days = PLAN.rotation.filter((k) => PLAN.workouts[k].slots.some((x) => weightKey(x) === weightKey(s))).map((k) => PLAN.workouts[k].title);
     return { key: weightKey(s), name: s.name, days: days.join(' and '), assisted: !!s.assisted };
   });

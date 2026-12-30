@@ -29,14 +29,15 @@ export function startingWeights(): WeightState {
 const countable = (e: Entry) => e.sets.filter((s) => !s.floor && (s.type === 'normal' || s.type === 'failure'));
 
 export function reachedTop(slot: Slot, entry: Entry, working: number | null): boolean {
-  // Each session keeps its own number of planned sets, so a later change of the plan does not change old results.
+  // Each session keeps its own planned sets and reps, so a later change of the plan does not change old results.
   const need = (entry.target?.sets ?? slot.sets) - (slot.floorSet ? 1 : 0);
+  const top = entry.target?.repMax ?? slot.repMax;
   // The first sets of the slot are the planned ones: an extra set cannot stand in for one left unticked.
   const sets = countable(entry).slice(0, need);
-  if (sets.length < need) return false;
+  if (need < 1 || sets.length < need) return false;
   const weightOk = (s: SetRow) =>
     working === null || (s.weight !== null && (slot.assisted ? s.weight <= working : s.weight >= working));
-  return sets.every((s) => s.done && (s.reps ?? 0) >= slot.repMax && weightOk(s));
+  return sets.every((s) => s.done && (s.reps ?? 0) >= top && weightOk(s));
 }
 
 /** What a finished session does to the working weights in `st` (which it updates). */

@@ -1,7 +1,9 @@
 import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { BodyEntry, MobilityDay, Session, Settings, WeightEvent } from './types';
-import { PLAN } from './logic/plan';
+import type { BodyEntry, MobilityDay, Plan, Session, Settings, WeightEvent } from './types';
+import { PLAN, setPlan } from './logic/plan';
+import { workingWeights } from './logic/progression';
+import { uid } from './logic/session';
 
 export interface Rest {
   end: number;
@@ -27,7 +29,7 @@ export const db = new AppDb();
 
 export const DEFAULTS: Settings = {
   sound: true, vibration: true, keepAwake: false, planStart: PLAN.startDate,
-  lastExportAt: null, workoutsExportedTo: 0, bodyExportedTo: 0, dismissedReviews: [],
+  lastExportAt: null, workoutsExportedTo: 0, bodyExportedTo: 0, dismissedReviews: [], plan: null,
 };
 
 export async function getSettings(): Promise<Settings> {
@@ -50,6 +52,39 @@ export const mutate = <T>(id: string, fn: (s: Session) => T): Promise<T | undefi
     await db.sessions.put(s);
     return out;
   });
+
+type Workouts = Plan['workouts'];
+/**
+ * Changes the plan. `fn` edits a copy, or returns the workouts to use (null: the original plan).
+ * Working weights are replayed from the plan and the sessions, so a change of the plan could move them:
+ * every weight that would move is written down as it was, and only `want` gets a new one.
+ */
+export async function changePlan(fn: (w: Workouts) => Workouts | null | void, want?: { key: string; weight: number | null; step: number }) {
+  const old = PLAN.workouts;
+  try {
+    await db.transaction('rw', [db.kv, db.weightEvents, db.sessions], async () => {
+      const settings = await getSettings();
+      const events = await db.weightEvents.toArray();
+      const sessions = await db.sessions.toArray();
+      setPlan(settings.plan);
+      const before = workingWeights(events, sessions);
+      const copy = structuredClone(PLAN.workouts);
+      const out = fn(copy);
+      const plan = out === undefined ? copy : out;
+      setPlan(plan);
+      const after = workingWeights(events, sessions);
+      const at = Math.max(Date.now(), ...events.map((e) => e.at + 1));
+      for (const key of Object.keys(after)) {
+        const w = want?.key === key ? want : before[key];
+        if (w && (w.weight !== after[key].weight || w.step !== after[key].step)) await db.weightEvents.add({ id: uid(), key, at, weight: w.weight, step: w.step });
+      }
+      await db.kv.put({ key: 'settings', value: { ...settings, plan } });
+    });
+  } catch (e) {
+    setPlan(old);
+    throw e;
+  }
+}
 
 export const setRest = (r: Rest | null) => (r ? db.kv.put({ key: 'rest', value: r }) : db.kv.delete('rest'));
 

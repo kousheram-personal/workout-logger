@@ -116,7 +116,7 @@ export interface WeightEvent {
   id: string;
   key: string;
   at: number;
-  weight: number;
+  weight: number | null;
   step: number;
 }
 
@@ -155,4 +155,6 @@ export interface Settings {
   workoutsExportedTo: number;
   bodyExportedTo: number;
   dismissedReviews: number[];
+  /** The five workouts as changed by the user; null is the original plan. */
+  plan: Plan['workouts'] | null;
 }

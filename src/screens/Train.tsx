@@ -33,7 +33,7 @@ export function ExerciseList({ k, sessions, events }: { k: WorkoutKey } & Ctx) {
   const rows = PLAN.workouts[k].slots;
   return (
     <section>
-      <h2 className="kicker">Exercises <b>{rows.length}</b></h2>
+      <div className="card-head edit-head"><h2 className="kicker">Exercises <b>{rows.length}</b></h2><button className="link" onClick={() => go(`plan/${k}`)}>Edit</button></div>
       <ul className="card lines">
         {rows.map((x) => {
           const weight = st[weightKey(x)].weight;

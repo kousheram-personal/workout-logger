@@ -32,7 +32,7 @@ Open it once from the new icon while online. After that it works offline. Always
 
 ## Where things are
 
-- `src/plan.json`: the training plan. Nothing else defines exercises, sets or starting weights.
+- `src/plan.json`: the original training plan. Changes made in the app (More > Edit plan) are saved on the device, in the settings.
 - `src/logic/`: rotation, progression, suggestions, statistics and CSV, with tests.
 - `src/screens/`: one file per screen.
 

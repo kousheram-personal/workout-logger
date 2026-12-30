@@ -5,6 +5,8 @@ import type { Session, Settings, WeightEvent } from './types';
 import { fmtClock } from './logic/dates';
 import { Icon, Overlays, go, useRoute } from './ui';
 import { Today } from './screens/Today';
+import { PlanScreen } from './screens/Plan';
+import { setPlan } from './logic/plan';
 import { Train } from './screens/Train';
 import { SessionScreen } from './screens/Workout';
 import { Summary } from './screens/Summary';
@@ -44,6 +46,7 @@ export function App() {
   useWakeLock(!!settings?.keepAwake && !!active && page === 'workout');
 
   if (!sessions || !settings || !events) return null;
+  setPlan(settings.plan); // before any screen reads the plan
   const ctx: Ctx = { sessions, settings, events };
   const view = page === 'train' && active ? 'workout' : page;
   const focus = ['workout', 'session', 'summary', 'train'].includes(view);
@@ -61,6 +64,7 @@ export function App() {
         return s ? <Summary s={s} {...ctx} /> : <Today {...ctx} />;
       }
       case 'train': return <Train picked={id} {...ctx} />;
+      case 'plan': return <PlanScreen picked={id} {...ctx} />;
       case 'history': return <History {...ctx} />;
       case 'progress': return <Progress {...ctx} />;
       case 'body': return <Body {...ctx} />;
@@ -77,7 +81,7 @@ export function App() {
   return (
     <>
       <main data-page={view}>
-        <div className="screen" key={view === 'train' ? view : `${view}/${id ?? ''}`}>{screen()}</div>
+        <div className="screen" key={view === 'train' || view === 'plan' ? view : `${view}/${id ?? ''}`}>{screen()}</div>
       </main>
       <div className="dock">
         {active && <RestBar settings={settings} />}
