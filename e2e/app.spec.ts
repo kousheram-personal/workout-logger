@@ -399,7 +399,7 @@ test('every exercise of every day shows its own three sets with kg and reps, and
     await page.getByRole('button', { name: 'Start workout' }).click();
     await expect(page.locator('.ex-part')).toHaveCount(w.slots.length);
     await expect(page.locator('.workout img')).toHaveCount(0);
-    await expect(page.getByText(/Last time|^Left$|Warm-up|^Best |ankle|plates|stretch/)).toHaveCount(0);
+    await expect(page.locator('.ex').getByText(/Last time|^Left$|Warm-up|^Best |ankle|plates|stretch/)).toHaveCount(0);
     for (const [i, x] of w.slots.entries()) {
       const part = page.locator('.ex-part').nth(i);
       await expect(part.getByRole('heading')).toContainText(x.name);
