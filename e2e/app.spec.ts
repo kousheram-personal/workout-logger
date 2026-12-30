@@ -118,7 +118,7 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   await expect(page.getByRole('heading', { name: 'Lower' })).toBeVisible();
   // Today shows what was done this week and how far each muscle is, without weights or exercises.
   await expect(page.getByText('1 of 5 workouts done')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Upper Fri 1 Jan, .*21 sets, cardio 25 min/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Upper Fri, .*21 sets, cardio 25 min/ })).toBeVisible();
   await expect(page.getByText("25% of this week's sets")).toBeVisible();
   await expect(page.locator('main')).not.toContainText(/\d kg|exercise|Bench|Machine row/i);
   await expect(page.locator('main').getByRole('button', { name: /^(Push|Pull|Legs|Lower)$/ })).toHaveCount(0);

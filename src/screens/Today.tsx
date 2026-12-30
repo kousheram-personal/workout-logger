@@ -98,7 +98,7 @@ function Week({ sessions, now }: { sessions: Session[]; now: number }) {
         {week.length > 0 ? (
           <ul className="lines tap">{week.map((s) => {
             const n = workingSets(s);
-            const facts = [fmtDay(s.start), fmtDuration((s.end ?? s.start) - s.start), n ? `${n} ${n === 1 ? 'set' : 'sets'}` : '', s.cardio?.done ? `cardio${s.cardio.minutes ? ` ${num(s.cardio.minutes)} min` : ''}` : ''];
+            const facts = [fmtDay(s.start).split(' ')[0], fmtDuration((s.end ?? s.start) - s.start), n ? `${n} ${n === 1 ? 'set' : 'sets'}` : '', s.cardio?.done ? `cardio${s.cardio.minutes ? ` ${num(s.cardio.minutes)} min` : ''}` : ''];
             return <li key={s.id}><button onClick={() => go(`session/${s.id}`)}><i className="did"><Icon n="check" /></i><span className="grow">{s.title}<small>{facts.filter(Boolean).join(', ')}</small></span><Icon n="go" /></button></li>;
           })}</ul>
         ) : <p className="muted">Nothing yet. Finished workouts show up here.</p>}
