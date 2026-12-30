@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('request', (r) => !/^(http:\/\/localhost:4173|blob:|data:)/.test(r.url()) && outside.push(r.url()));
   // Always use the plain download path.
-  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }));
+  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }));
 });
 test.afterEach(() => {
   expect(errors).toEqual([]);
@@ -70,6 +70,9 @@ test('11. a refresh in the middle of a workout loses nothing', async ({ page }) 
   await sets.nth(1).getByLabel(/, reps$/).fill('9');
   await page.waitForTimeout(250); // the save itself takes a few milliseconds
   await page.reload();
+  await to(page, 'settings');
+  await expect(page.getByRole('button', { name: /Bench press.*45 kg/ }), 'Apply leaves the saved weight alone').toBeVisible();
+  await to(page, 'workout');
   await expect(sets.nth(0)).toHaveClass(/done/);
   await expect(sets.nth(0).getByLabel(/, reps$/)).toHaveValue('5');
   await expect(sets.nth(1).getByLabel(/, reps$/)).toHaveValue('9');
@@ -118,6 +121,9 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   expect(file.suggestedFilename()).toBe('workouts_2027-01-01_to_2027-01-01.csv');
   const csv = readFileSync(await file.path(), 'utf8');
   expect(csv.split('\n')[1]).toMatch(/^"Upper","1 Jan 2027, 07:\d\d"/);
+  // The app's own file, read back in: nothing new.
+  await page.locator('input[type=file]').setInputFiles({ name: 'own.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await expect(page.getByRole('button', { name: 'Nothing new to import' })).toBeVisible();
   await context.setOffline(false);
 });
 
@@ -295,4 +301,106 @@ test('fits 360 px and a desktop', async ({ page }) => {
   await page.getByRole('button', { name: 'Choose another' }).click();
   await page.locator('.pick[data-day=upper]').click();
   await shot(page, '30-workout-360', false);
+});
+
+/** Puts finished sessions straight into the database, one per date. */
+async function seed(page: Page, days: [string, string][]) {
+  await page.evaluate(async (list) => {
+    const db = await new Promise<IDBDatabase>((ok, no) => {
+      const r = indexedDB.open('workout-log');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    });
+    const tx = db.transaction('sessions', 'readwrite');
+    for (const [workoutId, date] of list) {
+      const start = +new Date(`${date}T07:18:00`);
+      tx.objectStore('sessions').put({
+        id: date, workoutId, title: workoutId[0].toUpperCase() + workoutId.slice(1), status: 'done', start, end: start + 3600000, savedAt: start + 3600000,
+        description: '', separate: [], entries: [], cardio: { type: 'walking', minutes: 30, km: null, avgHr: null, maxHr: null, notes: '', done: true },
+      });
+    }
+    await new Promise((ok) => (tx.oncomplete = ok));
+    db.close();
+  }, days);
+  await page.reload();
+}
+const WEEK: [string, string][] = [['push', '2027-01-04'], ['pull', '2027-01-05'], ['legs', '2027-01-06'], ['upper', '2027-01-07'], ['lower', '2027-01-08']];
+
+test('Today: optional Saturday, review and export reminders', async ({ page }) => {
+  await open(page, '2027-01-09T09:00:00');
+  await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible();
+  await seed(page, WEEK);
+  await expect(page.getByText('Optional: slow jog and stretching, or rest')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start workout' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Choose another' })).toBeVisible();
+  await expect(page.getByText('You have not exported yet')).toHaveCount(0);
+  await shot(page, '31-optional-saturday');
+  await page.clock.setSystemTime(new Date('2027-01-23T09:00:00'));
+  await page.reload();
+  await expect(page.getByText('End of week 3: time to review')).toBeVisible();
+  await expect(page.getByText('You have not exported yet')).toBeVisible();
+  await shot(page, '32-reminders');
+});
+
+test('export through the share sheet', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { cancel: boolean; shared: string[] };
+    w.cancel = true;
+    w.shared = [];
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async ({ files }: { files: File[] }) => {
+        if (w.cancel) throw new DOMException('no', 'AbortError');
+        w.shared = files.map((f) => f.name);
+      },
+    });
+  });
+  await open(page, '2027-01-09T09:00:00');
+  await seed(page, WEEK);
+  await to(page, 'export');
+  await expect(page.getByText('5 workouts, 0 days of body data')).toBeVisible();
+  await page.getByRole('button', { name: 'Export both' }).click();
+  await expect(page.getByText('Export cancelled.')).toBeVisible();
+  await expect(page.getByText('No export yet.')).toBeVisible();
+  await page.evaluate(() => { (window as unknown as { cancel: boolean }).cancel = false; });
+  await page.getByRole('button', { name: 'This week' }).click();
+  await page.getByRole('button', { name: 'Export both' }).click();
+  await expect(page.getByText('Last export: Sat 9 Jan 2027')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual(['workouts_2027-01-04_to_2027-01-09.csv', 'body_2027-01-04_to_2027-01-09.csv']);
+  await page.getByRole('button', { name: 'Since last export' }).click();
+  await expect(page.getByText('5 workouts, 0 days of body data'), 'a one-week export does not move the mark').toBeVisible();
+  await page.getByRole('button', { name: 'Workout CSV' }).click();
+  await expect(page.getByText('0 workouts, 0 days of body data')).toBeVisible();
+  // Nothing is deleted, and an edited session is offered again.
+  await to(page, 'history');
+  await expect(page.locator('.session')).toHaveCount(5);
+  await page.locator('.session').first().click();
+  await page.getByLabel('Workout note').fill('corrected');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await to(page, 'export');
+  await expect(page.getByText('1 workout, 0 days of body data')).toBeVisible();
+});
+
+test('the blood pressure switch controls the interval timer', async ({ page }) => {
+  await open(page, '2027-01-14T07:18:00');
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  const type = (name: string) => page.getByRole('group', { name: 'Cardio type' }).getByRole('button', { name });
+  await expect(type('Treadmill')).toHaveAttribute('aria-pressed', 'true');
+  await to(page, 'intervals');
+  await expect(page.getByRole('heading', { name: 'Upper' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Intervals' })).toHaveCount(0);
+  await to(page, 'settings');
+  await page.getByRole('switch', { name: /Intervals allowed/ }).click();
+  await expect(page.getByRole('switch', { name: /Intervals allowed/ })).toHaveAttribute('aria-checked', 'true');
+  await to(page, 'workout');
+  await expect(type('Bike')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Open interval timer' })).toBeVisible();
+  await to(page, 'settings');
+  await page.getByRole('switch', { name: /Intervals allowed/ }).click();
+  await to(page, 'workout');
+  await expect(type('Treadmill')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Slow jog until your home blood pressure average is known and below 135/85.')).toBeVisible();
+  await to(page, 'about');
+  await expect(page.getByText('Stop and get medical help for chest pain, fainting or unusual breathlessness. This app is a log, not medical advice.')).toBeVisible();
 });

@@ -119,7 +119,7 @@ export function describeSets(sets: SetRow[]): string {
 
 export function swapEntry(e: Entry, hevy: string, prev: Previous | null) {
   const slot = slotByHevy(hevy);
-  const weight = prev?.work[0]?.weight ?? null;
+  const weight = hevy === 'Push Up' ? null : (prev?.work[0]?.weight ?? null);
   e.swapped = true;
   e.hevy = hevy;
   e.name = slot?.name ?? hevy;

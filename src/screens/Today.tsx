@@ -4,9 +4,10 @@ import type { WorkoutKey } from '../types';
 import { db, saveSettings } from '../db';
 import { unlockAudio, useNow } from '../device';
 import { PLAN, cardioFor, dayKind, nextWorkout, planWeek, reviewDue, targetLeft } from '../logic/plan';
+import { exportOverdue } from '../logic/export';
 import { workingWeights } from '../logic/progression';
 import { createSession, num } from '../logic/session';
-import { daysBetween, fmtDay, fmtDuration, parseYmd } from '../logic/dates';
+import { fmtDay, fmtDuration, parseYmd } from '../logic/dates';
 import { Icon, Sheet, go } from '../ui';
 
 /** The five workouts as plates on a bar; the next one is the big coloured plate. */
@@ -28,9 +29,7 @@ export function Today({ sessions, settings, events }: Ctx) {
   const cardio = cardioFor(next, week.week, settings.intervalsAllowed);
   const st = workingWeights(events, sessions);
   const review = reviewDue(now, settings.planStart, settings.dismissedReviews);
-  const own = sessions.filter((s) => s.status === 'done' && !s.imported);
-  const since = settings.lastExportAt ?? (own.length ? Math.min(...own.map((s) => s.savedAt)) : null);
-  const exportDays = since === null || !own.length ? 0 : daysBetween(since, now);
+  const exportDays = exportOverdue(settings.lastExportAt, sessions, now);
 
   const start = async (k: WorkoutKey) => {
     unlockAudio();
@@ -81,7 +80,7 @@ export function Today({ sessions, settings, events }: Ctx) {
           </div>
         </div>
       )}
-      {exportDays > 7 && (
+      {exportDays !== null && (
         <div className="notice">
           <b>{settings.lastExportAt ? `Last export was ${exportDays} days ago` : 'You have not exported yet'}</b>
           <button className="btn" onClick={() => go('export')}>Export now</button>

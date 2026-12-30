@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { BodyEntry, MobilityDay, Session, Settings, WeightEvent } from './types';
-import { PLAN } from './logic/plan';
+import { PLAN, cardioFor, planWeek } from './logic/plan';
 
 export interface Rest {
   end: number;
@@ -52,9 +52,22 @@ export const mutate = <T>(id: string, fn: (s: Session) => T): Promise<T | undefi
     const s = await db.sessions.get(id);
     if (!s) return undefined;
     const out = fn(s);
+    // An edited session belongs in the next "since last export", like edited body entries.
+    if (s.status === 'done' && !s.imported) s.savedAt = Date.now();
     await db.sessions.put(s);
     return out;
   });
+
+/** The blood pressure switch. A running Upper workout follows it, so its cardio is not exported as the wrong type. */
+export async function setIntervalsAllowed(on: boolean) {
+  await saveSettings({ intervalsAllowed: on });
+  const { planStart } = await getSettings();
+  const s = await db.sessions.where('status').equals('active').first();
+  if (s?.workoutId !== 'upper') return;
+  await mutate(s.id, (x) => {
+    if (x.cardio && !x.cardio.done) x.cardio.type = cardioFor('upper', planWeek(x.start, planStart).week, on).type;
+  });
+}
 
 export const setRest = (r: Rest | null) => (r ? db.kv.put({ key: 'rest', value: r }) : db.kv.delete('rest'));
 export const setIntervalRun = (r: IntervalRun | null) => (r ? db.kv.put({ key: 'interval', value: r }) : db.kv.delete('interval'));

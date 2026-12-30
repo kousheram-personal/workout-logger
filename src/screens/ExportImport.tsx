@@ -4,12 +4,11 @@ import type { Ctx } from '../App';
 import type { Session } from '../types';
 import { db, saveSettings } from '../db';
 import { shareOrSave } from '../device';
-import { bodyCsv, fileName, parseWorkoutCsv, sessionDay, splitNew, workoutCsv } from '../logic/csv';
-import { addDays, fmtDayYear, mondayOf, parseYmd, ymd } from '../logic/dates';
-import { isCompleted } from '../logic/plan';
+import { bodyCsv, parseWorkoutCsv, splitNew, workoutCsv } from '../logic/csv';
+import { addDays, fmtDayYear, ymd } from '../logic/dates';
+import { marksAfter, pickExport, type Range } from '../logic/export';
 import { Head, toast } from '../ui';
 
-type Range = 'since' | 'week' | 'last' | 'all' | 'custom';
 const RANGES: { v: Range; t: string }[] = [
   { v: 'since', t: 'Since last export' }, { v: 'week', t: 'This week' }, { v: 'last', t: 'Last week' }, { v: 'all', t: 'All' }, { v: 'custom', t: 'Custom' },
 ];
@@ -23,27 +22,16 @@ export function ExportImport({ sessions, settings }: Ctx) {
   const mobility = useLiveQuery(() => db.mobility.toArray(), []);
   if (!body || !mobility) return null;
 
-  const monday = mondayOf(Date.now());
-  const bounds: [string, string] | null =
-    range === 'week' ? [ymd(monday), today] : range === 'last' ? [ymd(addDays(monday, -7)), ymd(addDays(monday, -1))] : range === 'custom' ? [from, to] : null;
-  const within = (d: string) => !bounds || (d >= bounds[0] && d <= bounds[1]);
-
-  const done = sessions.filter(isCompleted);
-  const ws = done.filter((s) => (range === 'since' ? !s.imported && s.savedAt > settings.workoutsExportedTo : within(sessionDay(s))));
-  const bs = body.filter((b) => (range === 'since' ? b.savedAt > settings.bodyExportedTo : within(b.date)));
-  const ms = mobility.filter((m) => m.done.length && (range === 'since' ? m.savedAt > settings.bodyExportedTo || bs.some((b) => b.date === m.date) : within(m.date)));
-
-  const span = (days: string[]): [string, string] => bounds ?? (days.length ? [days.reduce((a, b) => (a < b ? a : b)), days.reduce((a, b) => (a > b ? a : b))] : [today, today]);
+  const picked = pickExport(range, Date.now(), { sessions, body, mobility }, settings, [from, to]);
+  const { sessions: ws, body: bs, mobility: ms } = picked;
   const files = {
-    workouts: () => new File([workoutCsv(ws)], fileName('workouts', ...span(ws.map(sessionDay))), { type: 'text/csv' }),
-    body: () => new File([bodyCsv(bs, ms)], fileName('body', ...span([...bs, ...ms].map((x) => x.date))), { type: 'text/csv' }),
+    workouts: () => new File([workoutCsv(ws)], picked.workoutsName, { type: 'text/csv' }),
+    body: () => new File([bodyCsv(bs, ms)], picked.bodyName, { type: 'text/csv' }),
   };
   const run = async (kinds: ('workouts' | 'body')[]) => {
     const now = Date.now();
     if (!(await shareOrSave(kinds.map((k) => files[k]())))) return toast('Export cancelled.');
-    // Only ranges that include everything new may move the "since last export" mark.
-    const full = range === 'since' || range === 'all';
-    await saveSettings({ lastExportAt: now, ...(full && kinds.includes('workouts') && { workoutsExportedTo: now }), ...(full && kinds.includes('body') && { bodyExportedTo: now }) });
+    await saveSettings(marksAfter(range, kinds, now));
     toast('Export ready');
   };
   const bodyCount = new Set([...bs, ...ms].map((x) => x.date)).size;

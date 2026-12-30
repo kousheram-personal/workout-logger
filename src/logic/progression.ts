@@ -26,15 +26,16 @@ export function startingWeights(): WeightState {
 }
 
 /** Working sets that count for progression: no warm-ups, dropsets or floor push-ups. */
-const planned = (e: Entry) => e.sets.filter((s) => s.done && !s.floor && (s.type === 'normal' || s.type === 'failure'));
+const countable = (e: Entry) => e.sets.filter((s) => !s.floor && (s.type === 'normal' || s.type === 'failure'));
 
 export function reachedTop(slot: Slot, entry: Entry, working: number | null): boolean {
   const need = slot.sets - (slot.floorSet ? 1 : 0);
-  const sets = planned(entry).slice(0, need);
+  // The first sets of the slot are the planned ones: an extra set cannot stand in for one left unticked.
+  const sets = countable(entry).slice(0, need);
   if (sets.length < need) return false;
   const weightOk = (s: SetRow) =>
     working === null || (s.weight !== null && (slot.assisted ? s.weight <= working : s.weight >= working));
-  return sets.every((s) => (s.reps ?? 0) >= slot.repMax && weightOk(s));
+  return sets.every((s) => s.done && (s.reps ?? 0) >= slot.repMax && weightOk(s));
 }
 
 /** What a finished session does to the working weights in `st` (which it updates). */
@@ -90,7 +91,7 @@ export interface Suggestion {
 /** Suggestion for the sets still to do, from the last working set ticked. */
 export function suggest(e: Entry): Suggestion | null {
   if (!e.target || e.skipped) return null;
-  const work = e.sets.filter((s) => !s.floor && (s.type === 'normal' || s.type === 'failure'));
+  const work = countable(e);
   const i = work.findIndex((s) => !s.done);
   if (i < 1) return null;
   const last = work[i - 1];
@@ -100,7 +101,7 @@ export function suggest(e: Entry): Suggestion | null {
   if (last.reps < e.target.repMin) {
     const weight = e.assisted ? last.weight + 5 : lighter(last.weight);
     const already = e.assisted ? nextW >= weight : nextW <= weight;
-    return already ? null : { kind: 'less', weight };
+    return already || weight <= 0 ? null : { kind: 'less', weight };
   }
   if ((last.left ?? 0) >= 4 && e.target.step !== 0) {
     const weight = Math.max(0, last.weight + e.target.step);

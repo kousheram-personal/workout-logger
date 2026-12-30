@@ -50,10 +50,12 @@ export function App() {
 
   if (!sessions || !settings || !events) return null;
   const ctx: Ctx = { sessions, settings, events };
-  const focus = ['workout', 'session', 'summary', 'intervals'].includes(page);
+  // The interval timer exists only on Upper, and only while the blood pressure switch is on.
+  const view = page === 'intervals' && !(active?.workoutId === 'upper' && settings.intervalsAllowed) ? 'workout' : page;
+  const focus = ['workout', 'session', 'summary', 'intervals'].includes(view);
 
   const screen = () => {
-    switch (page) {
+    switch (view) {
       case 'workout':
         return active ? <SessionScreen key={active.id} s={active} {...ctx} /> : <Today {...ctx} />;
       case 'session': {
@@ -83,7 +85,7 @@ export function App() {
     <>
       <main className={focus ? 'focus' : ''}>{screen()}</main>
       <div className="dock">
-        {active && page !== 'intervals' && <RestBar settings={settings} />}
+        {active && view !== 'intervals' && <RestBar settings={settings} />}
         {!focus && (
           <nav aria-label="Main">
             {TABS.map(([r, t, i]) => (

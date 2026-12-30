@@ -16,8 +16,8 @@ const n = (x: number | null | undefined) => (x === null || x === undefined ? '' 
 
 function inOrderDone(entries: Entry[]): Entry[] {
   const first = (e: Entry) => Math.min(...e.sets.filter((s) => s.done && s.doneAt).map((s) => s.doneAt!));
-  if (!entries.every((e) => Number.isFinite(first(e)))) return entries;
-  return [...entries].sort((a, b) => first(a) - first(b));
+  // Exercises without a time (ticked later, while editing) come last, in list order.
+  return [...entries].sort((a, b) => (first(a) === first(b) ? 0 : first(a) - first(b)));
 }
 
 function setNotes(e: Entry, done: SetRow[]): string {
@@ -97,6 +97,7 @@ const TYPES: SetType[] = ['normal', 'warmup', 'dropset', 'failure'];
 const sessionKey = (title: string, start: number) => `${title}|${fmtCsv(start)}`;
 
 function takeVariants(e: Entry) {
+  if (e.hevy !== 'Push Up') return;
   const m = /^set \d+ (?:floor|band|raised bar)(?:; set \d+ (?:floor|band|raised bar))*(?:; |$)/.exec(e.note);
   if (!m) return;
   for (const p of m[0].matchAll(/set (\d+) (floor|band|raised bar)/g)) {
@@ -109,7 +110,7 @@ function takeVariants(e: Entry) {
 function asCardio(e: Entry): Cardio | null {
   const type = (Object.keys(CARDIO_TITLES) as CardioType[]).find((k) => CARDIO_TITLES[k] === e.hevy);
   const s = e.sets[0];
-  if (!type || e.sets.length !== 1 || (s.reps !== null || s.weight !== null)) return null;
+  if (!type || e.sets.length !== 1 || s.type !== 'normal' || s.reps !== null || s.weight !== null || s.left !== null) return null;
   let notes = e.note;
   const take = (re: RegExp) => {
     const m = re.exec(notes);
@@ -129,6 +130,7 @@ export function parseWorkoutCsv(text: string): Session[] {
   const byKey = new Map<string, Session>();
   rows.forEach((r, i) => {
     const line = i + 2;
+    if (r.length < COLS.length) throw new Error(`Row ${line}: ${COLS.length} columns expected, ${r.length} found.`);
     const [title, startText, endText, description, exercise, superset, notes, index, type] = r;
     const start = parseCsvDate(startText ?? '');
     if (start === null) throw new Error(`Row ${line}: cannot read the start time "${startText ?? ''}".`);
@@ -144,7 +146,8 @@ export function parseWorkoutCsv(text: string): Session[] {
     let e = s.entries.at(-1);
     if (!e || e.hevy !== exercise || setIndex === 0) {
       const slot = slotByHevy(exercise);
-      e = { id: uid(), slotId: null, name: slot?.name ?? exercise, hevy: exercise, muscle: slot?.muscle ?? 'Other', sets: [], note: notes, ...(slot?.assisted && { assisted: true }), ...(superset.trim() !== '' && { pair: String.fromCharCode(65 + Number(superset)) }) };
+      const pairNo = numOrNull(superset, line);
+      e = { id: uid(), slotId: null, name: slot?.name ?? exercise, hevy: exercise, muscle: slot?.muscle ?? 'Other', sets: [], note: notes, ...(slot?.assisted && { assisted: true }), ...(pairNo !== null && { pair: String.fromCharCode(65 + pairNo) }) };
       s.entries.push(e);
     }
     const rpe = numOrNull(r[13] ?? '', line);

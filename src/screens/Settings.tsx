@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Ctx } from '../App';
 import { eraseAll, makeBackup, parseBackup, restoreBackup, type Backup } from '../backup';
-import { db, saveSettings } from '../db';
+import { db, saveSettings, setIntervalsAllowed } from '../db';
 import { beep, buzz, shareOrSave, unlockAudio, wakeLockSupported } from '../device';
 import { ALL_SLOTS, PLAN, weightKey } from '../logic/plan';
 import { workingWeights } from '../logic/progression';
@@ -47,7 +47,7 @@ export function SettingsScreen({ sessions, settings, events }: Ctx) {
       <Head title="Settings" back="more" />
       <section className="card">
         <h2>Cardio</h2>
-        <Switch label="Intervals allowed" hint="Upper day. While off, it shows a slow jog. The app never turns this on by itself." on={settings.intervalsAllowed} onChange={(intervalsAllowed) => saveSettings({ intervalsAllowed })} />
+        <Switch label="Intervals allowed" hint="Upper day. While off, it shows a slow jog. The app never turns this on by itself." on={settings.intervalsAllowed} onChange={setIntervalsAllowed} />
       </section>
       <section className="card">
         <h2>Display and timer</h2>

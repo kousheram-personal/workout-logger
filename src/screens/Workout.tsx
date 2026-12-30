@@ -160,7 +160,7 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
     await editSet(entry.id, set.id, (r) => {
       if (r.done) {
         r.done = false;
-        delete r.doneAt;
+        if (live) delete r.doneAt; // when editing, keep the time so the export order stays
         return;
       }
       r.reps ??= before?.reps ?? null;
@@ -211,7 +211,7 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
           })}>{paired ? 'Do separately' : 'Pair again'}</button>
         </div>
       )}
-      {unit.entries.map((e, i) => <EntryHead key={e.id} e={e} tag={paired ? 'AB'[i] : undefined} prev={prev[e.id]} onMenu={() => setMenu(e.id)} onNote={(v) => edit(e.id, (x) => { x.note = v; })} />)}
+      {unit.entries.map((e, i) => <EntryHead key={e.id} e={e} tag={paired ? 'ABCDEFGH'[i] : undefined} prev={prev[e.id]} onMenu={() => setMenu(e.id)} onNote={(v) => edit(e.id, (x) => { x.note = v; })} />)}
 
       {order.length > 0 && (
         <div className="set-grid set-labels" aria-hidden="true"><span>Set</span><span>Previous</span><span>kg</span><span>Reps</span><span>Left</span><span /></div>
@@ -220,7 +220,7 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
         const isWarm = set.type === 'warmup';
         const n = entry.sets.filter((x) => (x.type === 'warmup') === isWarm).findIndex((x) => x.id === set.id);
         const before = prev[entry.id]?.[isWarm ? 'warm' : 'work'][n];
-        const tag = paired ? 'AB'[unit.entries.indexOf(entry)] : '';
+        const tag = paired ? 'ABCDEFGH'[unit.entries.indexOf(entry)] : '';
         return (
           <SetLine key={set.id} e={entry} r={set} n={n + 1} tag={tag} before={before} open={current === set.id}
             onOpen={() => setPicked(set.id)} onMenu={() => setSetMenuFor({ entry: entry.id, set: set.id })}
@@ -231,7 +231,7 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
         x.sets.forEach((r) => { if (!r.done && !r.floor && r.type !== 'warmup') r.weight = w; });
       })} />)}
       <div className="btn-row">
-        {unit.entries.filter((e) => !e.skipped).map((e) => <button key={e.id} className="btn small" onClick={() => addSet(e)}><Icon n="plus" />{paired ? `Set for ${'AB'[unit.entries.indexOf(e)]}` : 'Add set'}</button>)}
+        {unit.entries.filter((e) => !e.skipped).map((e) => <button key={e.id} className="btn small" onClick={() => addSet(e)}><Icon n="plus" />{paired ? `Set for ${'ABCDEFGH'[unit.entries.indexOf(e)]}` : 'Add set'}</button>)}
       </div>
 
       {menuEntry && (
@@ -301,7 +301,7 @@ function SetLine({ e, r, n, tag, before, open, onOpen, onMenu, onEdit, onTick }:
   const name = `${e.name}, ${warm ? 'warm-up' : 'set'} ${n}`;
   const goal = r.floor ? '3-4' : e.target ? range(e.target.repMin, e.target.repMax) : '';
   const step = Math.abs(e.target?.step ?? 0) || 2.5;
-  const bodyweight = e.target ? e.target.weight === null && r.weight === null && !e.swapped : r.weight === null;
+  const bodyweight = r.variant ? true : e.target ? e.target.weight === null && r.weight === null && !e.swapped : r.weight === null;
   const bump = (k: 'weight' | 'reps', by: number) => {
     (document.activeElement as HTMLElement | null)?.blur();
     onEdit((x) => {

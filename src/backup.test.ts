@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import { makeBackup, parseBackup, restoreBackup, eraseAll } from './backup';
-import { db, mutate, saveSettings } from './db';
+import { db, getSettings, mutate, saveSettings, setIntervalsAllowed } from './db';
 import { createSession } from './logic/session';
 import { startingWeights } from './logic/progression';
 
@@ -31,4 +31,24 @@ it('quick changes in a row are all kept', async () => {
   await db.sessions.put(s);
   await Promise.all(s.entries.map((e) => mutate(s.id, (x) => { x.entries.find((y) => y.id === e.id)!.note = 'n'; })));
   expect((await db.sessions.get(s.id))!.entries.every((e) => e.note === 'n')).toBe(true);
+});
+
+it('intervals are off until the user turns them on, and a running Upper follows the switch', async () => {
+  await eraseAll();
+  expect((await getSettings()).intervalsAllowed).toBe(false);
+  const s = createSession('upper', +new Date('2027-01-14T07:00:00'), startingWeights());
+  await db.sessions.put(s);
+  await setIntervalsAllowed(true);
+  expect((await db.sessions.get(s.id))!.cardio!.type).toBe('cycling');
+  await setIntervalsAllowed(false);
+  expect((await db.sessions.get(s.id))!.cardio!.type).toBe('treadmill');
+});
+
+it('an edited session counts as new for the next export, an imported one does not', async () => {
+  const s = { ...createSession('push', 1000, startingWeights(), { end: 2000 }), savedAt: 1 };
+  await db.sessions.bulkPut([s, { ...s, id: 'old', imported: true }]);
+  await mutate(s.id, (x) => { x.description = 'a'; });
+  await mutate('old', (x) => { x.description = 'a'; });
+  expect((await db.sessions.get(s.id))!.savedAt).toBeGreaterThan(1);
+  expect((await db.sessions.get('old'))!.savedAt).toBe(1);
 });
