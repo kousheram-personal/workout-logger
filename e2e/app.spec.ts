@@ -107,7 +107,7 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   await shot(page, '06-workout-done');
   await finish(page);
   await expect(page.getByRole('heading', { name: 'Upper done' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Muscles: Back, Chest, Shoulders, Biceps, Triceps' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Muscles: Chest, Back, Shoulders, Biceps, Triceps' })).toBeVisible();
   await expect(page.getByText('You moved 4,050 kg')).toBeVisible();
   await expect(page.getByText('Workout 1 of 5 this week')).toBeVisible();
   await expect(page.getByText('First workout')).toBeVisible();
