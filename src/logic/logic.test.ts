@@ -3,7 +3,7 @@ import type { Session, WorkoutKey } from '../types';
 import { SLOW_JOG_NOTE, cardioFor, dayKind, intervalPhases, nextWorkout, planWeek, reviewDue, targetLeft } from './plan';
 import { applySession, lighter, startingWeights, suggest, workingWeights } from './progression';
 import { createSession, newSet, previousFor, setOrder, units, describeSets } from './session';
-import { bestOf, bodyAverages, exerciseSeries, personalBests, volume, weeklySets, workingSets } from './stats';
+import { bestOf, exerciseSeries, personalBests, volume, weeklySets, workingSets } from './stats';
 import { WORKOUT_HEADER, bodyCsv, parseWorkoutCsv, splitNew, workoutCsv } from './csv';
 import { mondayOf } from './dates';
 
@@ -199,13 +199,6 @@ describe('stats', () => {
   });
   it('uses Epley for 1RM', () => {
     expect(bestOf('Bench Press (Barbell)', [done('push', '2027-01-04', { 'push-bench': [[45, 10]] })]).oneRm!.value).toBeCloseTo(60);
-  });
-  it('averages blood pressure only from 3 days on', () => {
-    const e = (date: string, weight: number | null, sys: number | null) => ({ id: date + sys, date, time: '07:00', weight, waist: null, sys, dia: sys && 80, bpWhen: 'morning' as const, kneeL: null, kneeR: null, steps: null, sleep: null, notes: '', savedAt: 1 });
-    const two = [e('2027-01-04', 80, 120), e('2027-01-04', null, 130), e('2027-01-05', 81, 122)];
-    expect(bodyAverages(two, '2027-01-06')).toMatchObject({ weight: 80.5, bp: null, bpDays: 2 });
-    expect(bodyAverages([...two, e('2027-01-06', null, 128)], '2027-01-06').bp!.sys).toBe(125);
-    expect(bodyAverages([e('2026-12-30', 90, null), ...two], '2027-01-06').weight).toBe(80.5);
   });
 });
 

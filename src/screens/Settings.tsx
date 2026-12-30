@@ -7,7 +7,7 @@ import { ALL_SLOTS, PLAN, weightKey } from '../logic/plan';
 import { workingWeights } from '../logic/progression';
 import { num, uid } from '../logic/session';
 import { fmtDayYear, ymd } from '../logic/dates';
-import { Head, Icon, Num, Seg, Sheet, Switch, ask, go, toast } from '../ui';
+import { Head, Icon, Num, Sheet, Switch, ask, go, toast } from '../ui';
 
 export function More() {
   const items = [['mobility', 'Mobility', 'Before gym, evening and Saturday'], ['export', 'Export and import', 'CSV files'], ['settings', 'Settings', 'Weights, timer, backup'], ['about', 'About', 'Safety note and how the app decides']] as const;
@@ -50,8 +50,7 @@ export function SettingsScreen({ sessions, settings, events }: Ctx) {
         <Switch label="Intervals allowed" hint="Upper day. While off, it shows a slow jog. The app never turns this on by itself." on={settings.intervalsAllowed} onChange={setIntervalsAllowed} />
       </section>
       <section className="card">
-        <h2>Display and timer</h2>
-        <Seg label="Theme" value={settings.theme} options={[{ v: 'dark', t: 'Dark' }, { v: 'light', t: 'Light' }]} onChange={(theme) => saveSettings({ theme })} />
+        <h2>Timer</h2>
         <Switch label="Sound" on={settings.sound} onChange={(sound) => { void saveSettings({ sound }); if (sound) { unlockAudio(); setTimeout(() => beep(1), 150); } }} />
         <Switch label="Vibration" hint={'vibrate' in navigator ? undefined : 'Not supported by this browser.'} on={settings.vibration} onChange={(vibration) => { void saveSettings({ vibration }); if (vibration) buzz([150]); }} />
         <Switch label="Keep screen on" hint={wakeLockSupported ? 'During a workout. Phones may not sound the timer while locked.' : 'Not supported by this browser.'} disabled={!wakeLockSupported} on={settings.keepAwake && wakeLockSupported} onChange={(keepAwake) => saveSettings({ keepAwake })} />

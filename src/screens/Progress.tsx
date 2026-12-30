@@ -12,10 +12,11 @@ import { Head, Icon, Seg } from '../ui';
 
 export function Progress({ sessions }: Ctx) {
   const [tab, setTab] = useState<'ex' | 'sets' | 'body'>('ex');
+  const measured = useLiveQuery(() => db.body.count(), []) ?? 0;
   return (
     <div>
       <Head title="Progress" />
-      <Seg label="View" value={tab} onChange={setTab} options={[{ v: 'ex', t: 'Exercises' }, { v: 'sets', t: 'Weekly sets' }, { v: 'body', t: 'Body' }]} />
+      <Seg label="View" value={tab} onChange={setTab} options={[{ v: 'ex', t: 'Exercises' }, { v: 'sets', t: 'Weekly sets' }, ...(measured ? [{ v: 'body' as const, t: 'Body' }] : [])]} />
       {tab === 'ex' ? <Exercises sessions={sessions} /> : tab === 'sets' ? <Sets sessions={sessions} /> : <BodyCharts />}
     </div>
   );
@@ -96,5 +97,5 @@ function BodyCharts() {
     { title: 'Steps', unit: 'steps', lines: [{ name: 'Steps', points: pts('steps') }] },
     { title: 'Sleep', unit: 'hours', lines: [{ name: 'Sleep', points: pts('sleep') }] },
   ].filter((c) => c.lines.some((l) => l.points.length));
-  return charts.length ? <>{charts.map((c) => <LineChart key={c.title} {...c} />)}</> : <p className="empty">Add measurements under Body to see charts here.</p>;
+  return charts.length ? <>{charts.map((c) => <LineChart key={c.title} {...c} />)}</> : <p className="empty">No measurements.</p>;
 }

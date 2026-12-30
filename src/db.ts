@@ -33,7 +33,7 @@ class AppDb extends Dexie {
 export const db = new AppDb();
 
 export const DEFAULTS: Settings = {
-  theme: 'dark', sound: true, vibration: true, keepAwake: false, planStart: PLAN.startDate, intervalsAllowed: false,
+  look: 'glass', sound: true, vibration: true, keepAwake: false, planStart: PLAN.startDate, intervalsAllowed: false,
   lastExportAt: null, workoutsExportedTo: 0, bodyExportedTo: 0, dismissedReviews: [],
 };
 

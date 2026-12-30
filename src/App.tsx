@@ -4,6 +4,8 @@ import { db, setRest, useRest, useSessions, useSettings, useWeightEvents, type R
 import type { Session, Settings, WeightEvent } from './types';
 import { fmtClock } from './logic/dates';
 import { Icon, Overlays, go, useRoute } from './ui';
+import { LOOKS, LookPills } from './looks';
+import { Scene } from './Scene';
 import { Today } from './screens/Today';
 import { SessionScreen } from './screens/Workout';
 import { Summary } from './screens/Summary';
@@ -35,11 +37,11 @@ export function App() {
   const events = useWeightEvents();
   const [page, id] = useRoute();
 
-  const theme = settings?.theme ?? 'dark';
+  const look = settings?.look ?? 'glass';
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#15181d' : '#f1f2f4');
-  }, [theme]);
+    document.documentElement.dataset.look = look;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', LOOKS.find((l) => l.v === look)!.bar);
+  }, [look]);
   useEffect(() => {
     // Braces matter: newer browsers return a promise from scrollTo, which React would treat as a cleanup.
     window.scrollTo(0, 0);
@@ -70,7 +72,7 @@ export function App() {
         return active ? <Intervals s={active} {...ctx} /> : <Today {...ctx} />;
       case 'history': return <History {...ctx} />;
       case 'progress': return <Progress {...ctx} />;
-      case 'body': return <Body />;
+      case 'body': return <Body {...ctx} />;
       case 'mobility': return <Mobility />;
       case 'export': return <ExportImport {...ctx} />;
       case 'settings': return <SettingsScreen {...ctx} />;
@@ -83,7 +85,11 @@ export function App() {
 
   return (
     <>
-      <main className={focus ? 'focus' : ''}>{screen()}</main>
+      <Scene />
+      <main data-page={view}>
+        <LookPills look={look} />
+        <div className="screen" key={`${view}/${id ?? ''}`}>{screen()}</div>
+      </main>
       <div className="dock">
         {active && view !== 'intervals' && <RestBar settings={settings} />}
         {!focus && (

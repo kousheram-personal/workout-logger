@@ -1,0 +1,84 @@
+/* The five looks: tokens first, then the few rules a look needs of its own.
+   Removing a look = delete its blocks here, its line in looks.tsx and its name in types.ts and backup.ts. */
+:root {
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --body: var(--sans); --head: var(--sans); --fig: var(--sans);
+  --hw: 600; --tw: 250; --fw: 300; --fws: 500; --fs: 1; --caps: none; --track: -0.02em;
+  --r: 24px; --rs: 12px; --pill: 999px; --blur: blur(24px) saturate(1.35);
+  --enter: .55s; --rise: translateY(18px); --gap: 55ms;
+}
+[data-look='glass'] {
+  color-scheme: dark;
+  --base: #0c1c1b; --sky: linear-gradient(180deg, #0a1a1b 0%, #18393a 15%, #3c5a4e 27%, #8b7a57 37%, #b98f5f 43%, #3b5c50 60%, #081412 100%);
+  --r1: #5d786a; --r2: #38594d; --r3: #1d3a32; --r4: #0f2620; --r5: #040c0a; --mist: #e6d3ae; --misto: .3;
+  --w0: #6f8371; --w1: #213f39; --w2: #060f0d; --sun: #ffcf8f; --suno: .5; --scrim: rgba(5, 13, 12, .56);
+  --card: rgba(10, 20, 18, .54); --edge: rgba(255, 243, 222, .19); --sheet: rgba(15, 28, 25, .95); --well: rgba(255, 244, 226, .1); --line: rgba(255, 244, 226, .15);
+  --ink: #fff7ea; --soft: #cfcdbf; --on-ink: #14211d; --accent: #ff9d4a; --on-accent: #231003; --muscle: rgba(255, 246, 232, .24);
+}
+[data-look='calm'] {
+  color-scheme: light;
+  --base: #f1e6d3; --sky: linear-gradient(180deg, #f3e8d6, #f0dcc0 35%, #e6dcc4 60%, #cfd3b8);
+  --r1: #e2d5bb; --r2: #d2ceb0; --r3: #bcc3a2; --r4: #a7b391; --r5: #9aa987; --mist: #fbf3e4; --misto: .6;
+  --w0: #efe6d2; --w1: #dcdcc4; --w2: #c3cbae; --sun: #fff6e0; --suno: .9; --scrim: rgba(246, 238, 223, .5);
+  --card: rgba(255, 252, 245, .74); --edge: rgba(255, 255, 255, .85); --sheet: #fbf7ec; --well: rgba(110, 118, 84, .13); --line: rgba(88, 94, 68, .17);
+  --ink: #3a4036; --soft: #5f6455; --on-ink: #fbf7ec; --accent: #4f6f55; --on-accent: #ffffff; --muscle: #d8d5c1;
+  --r: 32px; --rs: 18px; --enter: .8s;
+}
+[data-look='editorial'] {
+  color-scheme: light;
+  --base: #f6f2e8; --sky: linear-gradient(180deg, #f8f5ec, #f3eee1); --r1: #f6f2e8; --r2: #f6f2e8; --r3: #f5f0e4; --r4: #ebe5d6; --r5: #e2dbc9;
+  --mist: #f6f2e8; --misto: 0; --w0: #f6f2e8; --w1: #f1ecdf; --w2: #ebe5d6; --sun: #14110d; --suno: 0; --scrim: rgba(246, 242, 232, .72);
+  --card: rgba(251, 248, 241, .88); --edge: #14110d; --sheet: #fbf8f1; --well: rgba(20, 17, 13, .06); --line: rgba(20, 17, 13, .22);
+  --ink: #14110d; --soft: #5b554a; --on-ink: #fbf8f1; --accent: #c4201c; --on-accent: #ffffff; --muscle: #d8d1c0;
+  --head: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif; --hw: 600; --tw: 400;
+  --r: 0px; --rs: 0px; --pill: 0px; --blur: blur(10px);
+}
+[data-look='night'] {
+  color-scheme: dark;
+  --base: #000; --sky: linear-gradient(#000, #000); --r1: #000; --r2: #000; --r3: #000; --r4: #000; --r5: #000; --mist: #000; --misto: 0;
+  --w0: #000; --w1: #000; --w2: #000; --sun: #2f78ff; --suno: .3; --scrim: rgba(0, 0, 0, .55);
+  --card: rgba(12, 12, 15, .7); --edge: rgba(255, 255, 255, .17); --sheet: #0d0d10; --well: rgba(255, 255, 255, .09); --line: rgba(255, 255, 255, .15);
+  --ink: #fff; --soft: #a9abb3; --on-ink: #000; --accent: #2a70fa; --on-accent: #fff; --muscle: #2c2d33;
+  --fig: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace; --fw: 400; --fws: 500; --fs: .9; --r: 18px; --rs: 10px;
+}
+[data-look='kinetic'] {
+  color-scheme: dark;
+  --base: #1b1c1e; --sky: radial-gradient(120% 70% at 80% 0, #3a3c40, #1b1c1e 60%, #111214); --scrim: rgba(20, 21, 23, .5);
+  --card: rgba(22, 23, 25, .76); --edge: rgba(255, 255, 255, .13); --sheet: #1d1e21; --well: rgba(255, 255, 255, .1); --line: rgba(255, 255, 255, .15);
+  --ink: #fff; --soft: #b4b6bb; --on-ink: #151618; --accent: #e2ff1f; --on-accent: #151800; --muscle: #4b4d53;
+  --head: 'Barlow Condensed', 'Arial Narrow', sans-serif; --fig: var(--head); --hw: 700; --tw: 700; --fw: 700; --fws: 700; --fs: 1.2; --caps: uppercase; --track: 0;
+  --r: 8px; --rs: 6px; --pill: 4px; --enter: .24s; --rise: translateX(34px); --gap: 26ms;
+}
+
+.scene { position: fixed; inset: 0; height: 100lvh; z-index: -1; overflow: hidden; background: var(--sky); }
+.scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Everything but the first page sits on a calmer version of the scene. */
+.scene::after { content: ''; position: absolute; inset: 0; background: var(--scrim); transition: opacity .4s; }
+.scene:has(+ main[data-page='today'])::after { opacity: 0; }
+.r1 { fill: var(--r1); } .r2 { fill: var(--r2); } .r3 { fill: var(--r3); } .r4 { fill: var(--r4); } .r5 { fill: var(--r5); }
+.mist0 { stop-color: var(--mist); stop-opacity: 0; } .mist1 { stop-color: var(--mist); stop-opacity: var(--misto); }
+.w0 { stop-color: var(--w0); } .w1 { stop-color: var(--w1); } .w2 { stop-color: var(--w2); }
+.g0 { stop-color: var(--sun); stop-opacity: var(--suno); } .g1 { stop-color: var(--sun); stop-opacity: 0; }
+.ripples { fill: none; stroke: var(--sun); stroke-width: 1.5; stroke-linecap: round; opacity: .35; }
+.slabs { display: none; }
+[data-look='editorial'] :is(.r1, .r2, .r3) { stroke: #14110d; stroke-width: .7; stroke-opacity: .42; }
+[data-look='night'] :is(.r1, .r2, .r3) { stroke: #2f78ff; stroke-opacity: .55; }
+[data-look='kinetic'] .land { display: none; }
+[data-look='kinetic'] .slabs { display: block; fill: #2b2d30; }
+.slabs path:nth-child(2) { fill: #26282b; }
+.slabs path:nth-child(3) { fill: #e2ff1f; opacity: .6; }
+
+.looks { display: flex; justify-content: flex-end; margin: 0 -4px; }
+.looks button { min-width: 46px; height: 44px; padding: 0 3px; display: grid; place-items: center; }
+.looks span { padding: 5px 9px; border-radius: var(--pill); border: 1px solid var(--edge); background: var(--card); color: var(--ink); font: 500 12px/1.2 var(--sans); }
+.looks button[aria-pressed='true'] span { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+
+.screen > div > *, .screen > div > header { animation: enter var(--enter) cubic-bezier(.2, .8, .2, 1) backwards; }
+.screen > div > :nth-child(2) { animation-delay: var(--gap); }
+.screen > div > :nth-child(3) { animation-delay: calc(var(--gap) * 2); }
+.screen > div > :nth-child(4) { animation-delay: calc(var(--gap) * 3); }
+.screen > div > :nth-child(5) { animation-delay: calc(var(--gap) * 4); }
+.screen > div > :nth-child(n + 6) { animation-delay: calc(var(--gap) * 5); }
+@keyframes enter { from { opacity: 0; transform: var(--rise); } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-transparency: reduce) { :root { --card: var(--sheet) !important; } }

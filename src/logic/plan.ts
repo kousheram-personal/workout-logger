@@ -7,6 +7,7 @@ export const ALL_SLOTS: Slot[] = PLAN.rotation.flatMap((k) => PLAN.workouts[k].s
 export const SLOT: Record<string, Slot> = Object.fromEntries(ALL_SLOTS.map((s) => [s.id, s]));
 /** First plan slot with this exercise title, for muscle and display name. */
 export const slotByHevy = (hevy: string) => ALL_SLOTS.find((s) => s.hevy === hevy);
+export const MUSCLES = [...new Set(ALL_SLOTS.map((s) => s.muscle))];
 export const weightKey = (s: Slot) => s.group ?? s.id;
 
 /** Finished, with something actually logged in it. */
@@ -24,14 +25,18 @@ export function nextWorkout(sessions: Session[]): WorkoutKey {
   return PLAN.rotation[(i + 1) % PLAN.rotation.length];
 }
 
+/** Plan workouts finished in the Monday-Sunday week around `now`. */
+export function doneThisWeek(sessions: Session[], now: number): Session[] {
+  const from = +mondayOf(now);
+  const to = +addDays(from, 7);
+  return sessions.filter((s) => isPlanSession(s) && s.start >= from && s.start < to);
+}
+
 export type DayKind = 'train' | 'optional' | 'rest';
 
 export function dayKind(sessions: Session[], now: number): DayKind {
   if (new Date(now).getDay() === 0) return 'rest';
-  const from = +mondayOf(now);
-  const to = +addDays(from, 7);
-  const n = sessions.filter((s) => isPlanSession(s) && s.start >= from && s.start < to).length;
-  return n >= 5 ? 'optional' : 'train';
+  return doneThisWeek(sessions, now).length >= 5 ? 'optional' : 'train';
 }
 
 export interface PlanWeek {

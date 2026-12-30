@@ -3,21 +3,13 @@ import type { Ctx } from '../App';
 import type { WorkoutKey } from '../types';
 import { db, saveSettings } from '../db';
 import { unlockAudio, useNow } from '../device';
-import { PLAN, cardioFor, dayKind, nextWorkout, planWeek, reviewDue, targetLeft } from '../logic/plan';
+import { PLAN, cardioFor, dayKind, doneThisWeek, nextWorkout, planWeek, reviewDue, targetLeft, weightKey } from '../logic/plan';
 import { exportOverdue } from '../logic/export';
 import { workingWeights } from '../logic/progression';
-import { createSession, num } from '../logic/session';
+import { createSession, lastTime, num, previousFor } from '../logic/session';
 import { fmtDay, fmtDuration, parseYmd } from '../logic/dates';
+import { BodyMap } from '../BodyMap';
 import { Icon, Sheet, go } from '../ui';
-
-/** The five workouts as plates on a bar; the next one is the big coloured plate. */
-function Bar({ next }: { next: WorkoutKey }) {
-  return (
-    <div className="bar" aria-hidden="true">
-      {PLAN.rotation.map((k) => <span key={k} data-day={k} className={k === next ? 'plate next' : 'plate'}><i>{PLAN.workouts[k].title}</i></span>)}
-    </div>
-  );
-}
 
 export function Today({ sessions, settings, events }: Ctx) {
   const now = useNow(30000);
@@ -42,33 +34,49 @@ export function Today({ sessions, settings, events }: Ctx) {
   };
 
   const w = PLAN.workouts[next];
+  const done = doneThisWeek(sessions, now);
+  const planned: Record<string, number> = {};
+  for (const x of w.slots) planned[x.muscle] = (planned[x.muscle] ?? 0) + x.sets;
+  const effort = targetLeft(week.week);
   return (
-    <div className="today" data-day={next}>
+    <div className="today">
       <header className="today-head">
         <span>{fmtDay(now)}</span>
         <span>{week.phase === 'before' ? `Plan starts ${fmtDay(parseYmd(settings.planStart))}` : week.label}</span>
       </header>
-      <Bar next={next} />
+
+      <section className="hero">
+        <div>
+          <p className="kicker">{active ? 'In progress' : 'Next workout'}</p>
+          <h1 className="today-title">{w.title}</h1>
+          <p>{active ? `Started ${fmtDuration(now - active.start)} ago` : `${w.slots.length} exercises, ${w.slots.reduce((n, x) => n + x.sets, 0)} sets`}</p>
+        </div>
+        <BodyMap sets={planned} plain />
+      </section>
 
       {!active && kind !== 'train' && (
         <p className="notice"><b>{kind === 'rest' ? 'Rest day' : 'Optional: slow jog and stretching, or rest'}</b></p>
       )}
+      <div>
+        {active ? (
+          <button className="btn day big" onClick={() => { unlockAudio(); go('workout'); }}>Resume</button>
+        ) : kind === 'train' ? (
+          <button className="btn day big" onClick={() => start(next)}>Start workout</button>
+        ) : null}
+        {!active && <button className="link" onClick={() => setChoose(true)}>Choose another</button>}
+      </div>
 
-      <p className="kicker">{active ? 'In progress' : 'Next workout'}</p>
-      <h1 className="today-title">{w.title}</h1>
-      {active && <p className="muted">Started {fmtDuration(now - active.start)} ago</p>}
-
-      {active ? (
-        <button className="btn day big" onClick={() => { unlockAudio(); go('workout'); }}>Resume</button>
-      ) : kind === 'train' ? (
-        <button className="btn day big" onClick={() => start(next)}>Start workout</button>
-      ) : null}
-      {!active && <button className="link" onClick={() => setChoose(true)}>Choose another</button>}
-
-      <dl className="facts">
-        <div><dt>Target effort</dt><dd>{targetLeft(week.week)} {targetLeft(week.week) === '1' ? 'rep' : 'reps'} left</dd></div>
-        <div><dt>Cardio</dt><dd>{cardio.title}<small>{cardio.detail}</small>{cardio.note && <small>{cardio.note}</small>}</dd></div>
-      </dl>
+      <section className="card week">
+        <svg className="ring" viewBox="0 0 100 100" role="img" aria-label={`${done.length} of 5 workouts done this week`}>
+          <circle cx="50" cy="50" r="43" /><circle className="on" cx="50" cy="50" r="43" pathLength="100" strokeDasharray={`${Math.min(5, done.length) * 20} 100`} />
+          <text x="50" y="54" textAnchor="middle">{done.length}</text><text className="of" x="50" y="71" textAnchor="middle">of 5</text>
+        </svg>
+        <div className="grow">
+          <h2>This week</h2>
+          <ul className="tags">{PLAN.rotation.map((k) => <li key={k} className={done.some((s) => s.workoutId === k) ? 'on' : ''}>{PLAN.workouts[k].title}</li>)}</ul>
+          <button className="link left" onClick={() => go('body')}>Muscles covered</button>
+        </div>
+      </section>
 
       {review && (
         <div className="notice">
@@ -87,19 +95,29 @@ export function Today({ sessions, settings, events }: Ctx) {
         </div>
       )}
 
-      <h2>Exercises</h2>
-      <ul className="lines">
-        {w.slots.map((s) => {
-          const weight = st[s.group ?? s.id].weight;
-          return (
-            <li key={s.id}>
-              <span className="grow">{s.name}</span>
-              <span className="fig">{s.sets} x {s.repMin === s.repMax ? s.repMax : `${s.repMin}-${s.repMax}`}</span>
-              <span className="fig strong">{weight === null ? 'Body' : `${num(weight)} kg`}</span>
-            </li>
-          );
-        })}
-      </ul>
+      <section className="card">
+        <h2>Exercises</h2>
+        <ul className="lines">
+          {w.slots.map((x) => {
+            const weight = st[weightKey(x)].weight;
+            const last = lastTime(previousFor({ slotId: x.id, hevy: x.hevy }, sessions, now));
+            return (
+              <li key={x.id}>
+                <span className="grow">{x.name}<small>{x.sets} sets ({x.repMin === x.repMax ? x.repMax : `${x.repMin}-${x.repMax}`})</small></span>
+                {last && <span className="mini"><small>Last time</small>{last.weight}</span>}
+                <span className={weight === null ? 'mini now blank' : 'mini now'}><small>{x.assisted ? 'Assist' : 'Today'}</small>{weight === null ? 'kg' : `${num(weight)} kg`}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="card">
+        <dl className="facts">
+          <div><dt>Effort</dt><dd>{effort} {effort === '1' ? 'rep' : 'reps'} left</dd></div>
+          <div><dt>Cardio</dt><dd>{cardio.title}<small>{cardio.detail}</small>{cardio.note && <small>{cardio.note}</small>}</dd></div>
+        </dl>
+      </section>
 
       {choose && (
         <Sheet title="Choose a workout" onClose={() => setChoose(false)}>

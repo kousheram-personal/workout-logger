@@ -117,6 +117,14 @@ export function describeSets(sets: SetRow[]): string {
   return out;
 }
 
+/** Last time in two short parts for the small box: "45 kg" and "10, 9, 8 reps". */
+export function lastTime(p: Previous | null): { weight: string; reps: string } | null {
+  if (!p?.work.length) return null;
+  const weights = [...new Set(p.work.flatMap((s) => (s.weight === null ? [] : [num(s.weight)])))];
+  const reps = p.work.map((s) => s.reps ?? '-').join(', ');
+  return { weight: weights.length ? `${weights.join(' / ')} kg` : 'No weight', reps: `${reps} reps` };
+}
+
 export function swapEntry(e: Entry, hevy: string, prev: Previous | null) {
   const slot = slotByHevy(hevy);
   const weight = hevy === 'Push Up' ? null : (prev?.work[0]?.weight ?? null);

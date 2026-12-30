@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import type { Ctx } from '../App';
 import type { CardioType, Entry, Session, SetRow, SetType, Variant } from '../types';
 import { db, mutate, saveSettings, setIntervalRun, setRest, toggleMobility } from '../db';
-import { unlockAudio, useNow, wakeLockSupported } from '../device';
+import { buzz, unlockAudio, useNow, wakeLockSupported } from '../device';
 import { ALL_SLOTS, PLAN, SLOT, cardioFor, isCompleted, planWeek, targetLeft } from '../logic/plan';
 import { suggest } from '../logic/progression';
-import { describeSets, moveUnit, newSet, num, previousFor, setOrder, swapEntry, units, type Previous, type Unit } from '../logic/session';
+import { describeSets, lastTime, moveUnit, newSet, num, previousFor, setOrder, swapEntry, units, type Previous, type Unit } from '../logic/session';
 import { fmtClock, fmtDayYear, fromLocalInput, toLocalInput, ymd } from '../logic/dates';
 import { Head, Icon, Note, Num, Seg, Sheet, Switch, ask, go, toast } from '../ui';
 import { MobilityList } from './Mobility';
@@ -35,6 +35,7 @@ export function SessionScreen({ s, sessions, settings }: { s: Session } & Ctx) {
     await mutate(s.id, (x) => { x.status = 'done'; x.end = now; x.savedAt = now; });
     await setRest(null);
     await setIntervalRun(null);
+    if (settings.vibration) buzz([60, 50, 60, 50, 200]);
     go(`summary/${s.id}`, true);
   };
   const remove = async () => {
@@ -211,7 +212,8 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
           })}>{paired ? 'Do separately' : 'Pair again'}</button>
         </div>
       )}
-      {unit.entries.map((e, i) => <EntryHead key={e.id} e={e} tag={paired ? 'ABCDEFGH'[i] : undefined} prev={prev[e.id]} onMenu={() => setMenu(e.id)} onNote={(v) => edit(e.id, (x) => { x.note = v; })} />)}
+      {unit.entries.map((e, i) => <EntryHead key={e.id} e={e} tag={paired ? 'ABCDEFGH'[i] : undefined} prev={prev[e.id]} onMenu={() => setMenu(e.id)} onNote={(v) => edit(e.id, (x) => { x.note = v; })}
+        onWeight={(v) => edit(e.id, (x) => { x.sets.forEach((r) => { if (!r.done && r.type !== 'warmup') r.weight = v; }); })} />)}
 
       {order.length > 0 && (
         <div className="set-grid set-labels" aria-hidden="true"><span>Set</span><span>Previous</span><span>kg</span><span>Reps</span><span>Left</span><span /></div>
@@ -260,10 +262,11 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
   );
 }
 
-function EntryHead({ e, tag, prev, onMenu, onNote }: { e: Entry; tag?: string; prev: Previous | null; onMenu: () => void; onNote: (v: string) => void }) {
+function EntryHead({ e, tag, prev, onMenu, onNote, onWeight }: { e: Entry; tag?: string; prev: Previous | null; onMenu: () => void; onNote: (v: string) => void; onWeight: (v: number | null) => void }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const slot = e.slotId && !e.swapped ? SLOT[e.slotId] : undefined;
   const t = e.target;
+  const last = lastTime(prev);
   return (
     <div className={e.skipped ? 'ex-head skipped' : 'ex-head'}>
       <div className="card-head">
@@ -272,17 +275,21 @@ function EntryHead({ e, tag, prev, onMenu, onNote }: { e: Entry; tag?: string; p
       </div>
       {e.skipped ? <p className="muted">Skipped</p> : (
         <>
-          {t && (
-            <p className="target">
-              <b>{t.sets} x {range(t.repMin, t.repMax)}</b>
-              {t.weight !== null && <b>{num(t.weight)} kg{e.assisted ? ' assistance' : ''}</b>}
-            </p>
-          )}
-          <p className="muted">
-            {prev?.work.length ? `Previous: ${describeSets(prev.work)}${prev.imported ? ' (imported)' : ''}` : 'Previous: none yet'}
-            {slot?.best ? `. Best: ${slot.best}` : ''}
-          </p>
-          {slot?.note && <p className="hint">{slot.note}</p>}
+          <div className="boxes">
+            <div className="box">
+              <small>Today{e.assisted ? ', assistance' : ''}</small>
+              {t && t.weight !== null ? <b>{num(t.weight)} kg</b> : (
+                <label className="ask-kg"><Num label={`${e.name}, weight for all sets`} placeholder="Your" value={e.sets.find((x) => x.type !== 'warmup')?.weight ?? null} onChange={onWeight} /> kg</label>
+              )}
+              {t && <span>{t.sets} sets ({range(t.repMin, t.repMax)})</span>}
+            </div>
+            <div className="box last">
+              <small>Last time{prev?.imported ? ' (imported)' : ''}</small>
+              <b>{last ? last.weight : '-'}</b>
+              <span>{last ? last.reps : 'Nothing logged yet'}</span>
+            </div>
+          </div>
+          {(slot?.best || slot?.note) && <p className="hint">{slot.best && <>Best {slot.best}. </>}{slot.note}</p>}
           {e.note || noteOpen
             ? <Note label={`Note for ${e.name}`} placeholder="Your note" value={e.note} onChange={onNote} />
             : <button className="link left" onClick={() => setNoteOpen(true)}>Add note</button>}
@@ -297,37 +304,21 @@ function SetLine({ e, r, n, tag, before, open, onOpen, onMenu, onEdit, onTick }:
   onOpen: () => void; onMenu: () => void; onEdit: (fn: (r: SetRow, e: Entry) => void) => void; onTick: () => void;
 }) {
   const warm = r.type === 'warmup';
-  const badge = { normal: `${tag}${n}`, warmup: `${tag}W`, dropset: `${tag}D`, failure: `${tag}F` }[r.type];
+  const kind = { normal: `${tag}${n}`, warmup: `${tag}W`, dropset: `${tag}D`, failure: `${tag}F` }[r.type];
   const name = `${e.name}, ${warm ? 'warm-up' : 'set'} ${n}`;
-  const goal = r.floor ? '3-4' : e.target ? range(e.target.repMin, e.target.repMax) : '';
-  const step = Math.abs(e.target?.step ?? 0) || 2.5;
-  const bodyweight = r.variant ? true : e.target ? e.target.weight === null && r.weight === null && !e.swapped : r.weight === null;
-  const bump = (k: 'weight' | 'reps', by: number) => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    onEdit((x) => {
-      if (k === 'weight') x.weight = Math.max(0, Math.round(((x.weight ?? 0) + by) * 100) / 100);
-      else x.reps = x.reps === null ? before?.reps ?? (r.floor ? 3 : e.target?.repMin ?? 1) : Math.max(0, x.reps + by);
-    });
-  };
+  const goal = r.floor ? '(3-4)' : e.target ? `(${range(e.target.repMin, e.target.repMax)})` : '';
   return (
     <div className={['set', warm && 'warm', r.done && 'done', open && 'open'].filter(Boolean).join(' ')} data-testid={warm ? 'warmup-set' : 'work-set'}>
       <div className="set-grid">
-        <button className="badge" aria-label={`${name}: type and delete`} onClick={onMenu}>{badge}</button>
+        <button className="badge" aria-label={`${name}: type and delete`} onClick={onMenu}>{kind}{r.variant && <small>{r.variant === 'raised bar' ? 'bar' : r.variant}</small>}</button>
         <button className="prev" onClick={onOpen} aria-label={`Open ${name}`}>{before ? describeSets([before]) : warm ? 'Warm-up' : '-'}</button>
-        {bodyweight ? <button className="num as-text" onClick={onOpen}>{r.variant ? { floor: 'Floor', band: 'Band', 'raised bar': 'Bar' }[r.variant] : 'Body'}</button>
-          : <Num label={`${name}, weight`} value={r.weight} onFocus={onOpen} onChange={(v) => onEdit((x) => { x.weight = v; })} />}
+        <Num label={`${name}, weight`} placeholder="kg" value={r.weight} onFocus={onOpen} onChange={(v) => onEdit((x) => { x.weight = v; })} />
         <Num whole label={`${name}, reps`} value={r.reps} placeholder={before?.reps != null ? String(before.reps) : goal} onFocus={onOpen} onChange={(v) => onEdit((x) => { x.reps = v; })} />
         <button className="left" onClick={onOpen} aria-label={`${name}, reps left`}>{r.left === null ? '-' : r.left >= 4 ? '4+' : num(r.left)}</button>
         <button className="tick" aria-pressed={r.done} aria-label={`${name} done`} onClick={onTick}><Icon n="check" /></button>
       </div>
-      {open && (
+      {open && (r.variant || !warm) && (
         <div className="set-open">
-          <div className="steppers">
-            {!bodyweight && (
-              <div className="stepper"><button aria-label="Less weight" onClick={() => bump('weight', -step)}>-</button><span>{num(step)} kg</span><button aria-label="More weight" onClick={() => bump('weight', step)}>+</button></div>
-            )}
-            <div className="stepper"><button aria-label="Fewer reps" onClick={() => bump('reps', -1)}>-</button><span>reps</span><button aria-label="More reps" onClick={() => bump('reps', 1)}>+</button></div>
-          </div>
           {r.variant && <Seg label="Push-up variant" value={r.variant} options={VARIANTS} onChange={(v) => onEdit((x) => { x.variant = v; })} />}
           {!warm && <div className="left-pick"><span>Reps left</span><Seg label="Reps left" value={r.left} options={LEFT} onChange={(v) => onEdit((x) => { x.left = x.left === v ? null : v; })} /></div>}
         </div>

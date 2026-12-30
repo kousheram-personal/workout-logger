@@ -54,7 +54,7 @@ export function parseBackup(text: string): Backup {
   const st = x.settings;
   if (!isObj(st) || !Object.entries(st).every(([k, v]) => {
     if (k === 'lastExportAt') return nn(v);
-    if (k === 'theme') return v === 'dark' || v === 'light';
+    if (k === 'look') return ['glass', 'calm', 'editorial', 'night', 'kinetic'].includes(v as string);
     if (k === 'planStart') return str(v) && /^\d{4}-\d{2}-\d{2}$/.test(v as string);
     if (k === 'dismissedReviews') return Array.isArray(v) && v.every(n);
     return !(k in DEFAULTS) || typeof v === typeof DEFAULTS[k as keyof Settings];

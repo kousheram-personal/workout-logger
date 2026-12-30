@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BodyEntry, MobilityDay, Session, WorkoutKey } from '../types';
 import { ALL_SLOTS, PLAN, SLOW_JOG_NOTE, cardioFor, nextWorkout, week1Of, weightKey } from './plan';
 import { applySession, startingWeights, suggest, workingWeights } from './progression';
-import { createSession, newSet, previousFor, swapEntry, units } from './session';
+import { createSession, lastTime, newSet, previousFor, swapEntry, units } from './session';
 import { parseWorkoutCsv, splitNew, workoutCsv } from './csv';
 import { ymd } from './dates';
 import { exportOverdue, marksAfter, pickExport } from './export';
@@ -70,6 +70,16 @@ describe('section 4', () => {
     swapEntry(bench, 'Push Up', { warm: [], work: [newSet({ weight: 20, reps: 5, done: true })], imported: true });
     expect(bench.sets.map((x) => [x.variant, x.weight])).toEqual([['band', null], ['band', null], ['band', null]]);
   });
+});
+
+it('a weight typed for a body-weight exercise is exported, and shown as last time', () => {
+  const s = fresh('push', '2027-01-04');
+  fill(s, 'push-pushup', 9);
+  expect(lastTime(previousFor({ slotId: 'push-pushup', hevy: 'Push Up' }, [s], at('2027-01-11')))).toEqual({ weight: 'No weight', reps: '9, 9, 9 reps' });
+  work(s, 'push-pushup').forEach((x) => (x.weight = 5));
+  expect(workoutCsv([s])).toContain('"set 1 floor; set 2 band; set 3 band",0,"normal",5,9');
+  expect(lastTime(previousFor({ slotId: 'push-pushup', hevy: 'Push Up' }, [s], at('2027-01-11')))!.weight).toBe('5 kg');
+  expect(lastTime(null)).toBeNull();
 });
 
 it('section 5: the whole cardio table', () => {

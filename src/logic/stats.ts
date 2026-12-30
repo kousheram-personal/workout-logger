@@ -1,5 +1,5 @@
-import type { BodyEntry, Entry, Session, SetRow } from '../types';
-import { addDays, parseYmd, ymd } from './dates';
+import type { Entry, Session, SetRow } from '../types';
+import { addDays } from './dates';
 import { isCompleted, slotByHevy } from './plan';
 
 export const isWorking = (s: SetRow) => s.done && s.type !== 'warmup';
@@ -93,31 +93,22 @@ export function exerciseSeries(hevy: string, sessions: Session[]): { top: Point[
   return out;
 }
 
-export function weeklySets(sessions: Session[], monday: number): { muscle: string; sets: number }[] {
-  const to = +addDays(monday, 7);
-  const m = new Map<string, number>();
+/** Working sets per muscle, each exercise counted for its main muscle only. */
+export function musclesOf(sessions: Session[]): Record<string, number> {
+  const m: Record<string, number> = {};
   for (const s of sessions) {
-    if (!isCompleted(s) || s.start < monday || s.start >= to) continue;
+    if (!isCompleted(s)) continue;
     for (const e of s.entries) {
       const n = e.sets.filter((x) => isWorking(x) && x.reps !== null).length;
-      if (n) m.set(e.muscle, (m.get(e.muscle) ?? 0) + n);
+      if (n) m[e.muscle] = (m[e.muscle] ?? 0) + n;
     }
   }
-  return [...m].map(([muscle, sets]) => ({ muscle, sets })).sort((a, b) => b.sets - a.sets || a.muscle.localeCompare(b.muscle));
+  return m;
 }
 
-const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-
-/** Averages over the 7 days ending on `day`. Blood pressure needs readings on at least 3 days. */
-export function bodyAverages(entries: BodyEntry[], day: string) {
-  const from = ymd(addDays(parseYmd(day), -6));
-  const last7 = entries.filter((e) => e.date >= from && e.date <= day);
-  const w = last7.flatMap((e) => (e.weight === null ? [] : [e.weight]));
-  const bp = last7.filter((e) => e.sys !== null && e.dia !== null);
-  const bpDays = new Set(bp.map((e) => e.date)).size;
-  return {
-    weight: w.length ? mean(w) : null,
-    bpDays,
-    bp: bpDays >= 3 ? { sys: mean(bp.map((e) => e.sys!)), dia: mean(bp.map((e) => e.dia!)) } : null,
-  };
+export function weeklySets(sessions: Session[], monday: number): { muscle: string; sets: number }[] {
+  const to = +addDays(monday, 7);
+  return Object.entries(musclesOf(sessions.filter((s) => s.start >= monday && s.start < to)))
+    .map(([muscle, sets]) => ({ muscle, sets }))
+    .sort((a, b) => b.sets - a.sets || a.muscle.localeCompare(b.muscle));
 }

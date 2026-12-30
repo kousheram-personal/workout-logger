@@ -104,6 +104,10 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   await shot(page, '06-workout-done');
   await finish(page);
   await expect(page.getByRole('heading', { name: 'Upper done' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Muscles: Back, Chest, Shoulders, Biceps, Triceps' })).toBeVisible();
+  await expect(page.getByText('You moved 3,510 kg')).toBeVisible();
+  await expect(page.getByText('Workout 1 of 5 this week')).toBeVisible();
+  await page.waitForTimeout(1500);
   await expect(page.getByText('17.5 → 20 kg')).toBeVisible();
   await expect(page.getByText('45 → 40 kg')).toBeVisible();
   await shot(page, '07-summary');
@@ -130,6 +134,11 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
 test('pairs, swap, skip, reorder, undo, set types and discard', async ({ page }) => {
   await open(page, '2027-01-07T07:18:00');
   await page.getByRole('button', { name: 'Start workout' }).click();
+  // No default weight in the plan: an empty box that fills every set, and no + or - buttons.
+  await expect(page.getByRole('button', { name: /(More|Less|Fewer) (weight|reps)/ })).toHaveCount(0);
+  await page.getByLabel('Push-up, weight for all sets').fill('5');
+  await expect(page.getByLabel('Push-up, set 2, weight')).toHaveValue('5');
+  await expect(page.getByLabel('Push-up, set 1, reps')).toHaveAttribute('placeholder', '(8-12)');
   await page.getByRole('button', { name: 'Do separately' }).first().click();
   await expect(page.getByText('Alternate')).toHaveCount(2);
   await page.getByRole('button', { name: 'Pair again' }).first().click();
@@ -210,7 +219,7 @@ test('history, progress, body, mobility, import and backup', async ({ page }) =>
   await page.getByRole('button', { name: 'Past session' }).click();
   await shot(page, '14-add-past', false);
   await page.getByRole('button', { name: 'Add and fill in sets' }).click();
-  await expect(page.getByText('Previous: 45 x 10, 9 (imported)')).toBeVisible();
+  await expect(page.locator('.box.last').first()).toContainText('Last time (imported)45 kg10, 9 reps'); await expect(page.getByText('Best 50 x 10')).toBeVisible();
   await logAll(page, '10');
   await shot(page, '15-edit-session');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
@@ -226,20 +235,14 @@ test('history, progress, body, mobility, import and backup', async ({ page }) =>
   await shot(page, '18-weekly-sets');
 
   await to(page, 'body');
-  for (const [day, kg, sys] of [['12', '80.4', '128'], ['14', '80.1', '124'], ['16', '79.8', '126']]) {
-    await page.getByLabel('Date').fill(`2027-01-${day}`);
-    await page.getByLabel('Weight in kg').fill(kg);
-    await page.getByLabel('Systolic').fill(sys);
-    await page.getByLabel('Diastolic').fill('80');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByLabel('Weight in kg')).toHaveValue('');
-  }
-  await expect(page.getByText('126/80', { exact: true })).toBeVisible();
-  await expect(page.getByText('80.1 kg', { exact: true })).toBeVisible();
+  await expect(page.getByText('3 of 11 muscles covered')).toBeVisible();
+  await expect(page.getByRole('img', { name: /Chest/ })).toBeVisible();
+  await expect(page.getByText('Still to train this week')).toBeVisible();
+  await expect(page.getByText(/systolic|new entry/i)).toHaveCount(0);
+  await page.waitForTimeout(1500);
   await shot(page, '19-body');
-  await to(page, 'progress');
-  await page.getByRole('button', { name: 'Body' }).first().click();
-  await shot(page, '20-body-charts');
+  await page.getByRole('button', { name: 'Week before' }).click();
+  await expect(page.getByText('0 of 11 muscles covered')).toBeVisible();
 
   await to(page, 'mobility');
   await page.getByRole('button', { name: 'Banded ankle drives done' }).first().click();
@@ -276,12 +279,7 @@ test('history, progress, body, mobility, import and backup', async ({ page }) =>
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   await expect(page.getByRole('button', { name: /Machine row.*55 kg/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Light' }).click();
-  await to(page, 'today');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await shot(page, '27-light-today');
-  await page.getByRole('button', { name: 'Start workout' }).click();
-  await shot(page, '28-light-workout', false);
+  await expect(page.locator('html')).toHaveAttribute('data-look', 'glass');
 });
 
 test('fits 360 px and a desktop', async ({ page }) => {
@@ -405,3 +403,38 @@ test('the blood pressure switch controls the interval timer', async ({ page }) =
   await to(page, 'about');
   await expect(page.getByText('Stop and get medical help for chest pain, fainting or unusual breathlessness. This app is a log, not medical advice.')).toBeVisible();
 });
+
+for (const look of ['Glass', 'Calm', 'Editorial', 'Night', 'Kinetic']) {
+  test(`look: ${look}`, async ({ page }) => {
+    await open(page, '2027-01-11T09:00:00');
+    await seed(page, WEEK);
+    await page.getByRole('button', { name: look, exact: true }).click();
+    const key = look.toLowerCase();
+    await expect(page.locator('html')).toHaveAttribute('data-look', key);
+    await page.waitForTimeout(900);
+    await shot(page, `look-${key}-1`, false);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-look', key);
+    await page.getByRole('button', { name: 'Start workout' }).click();
+    const sets = page.getByTestId('work-set');
+    await expect(sets.first()).toBeVisible();
+    for (let i = 0; i < (await sets.count()); i++) {
+      await sets.nth(i).getByLabel(/, reps$/).fill('10');
+      await sets.nth(i).locator('.tick').click();
+      await expect(sets.nth(i)).toHaveClass(/done/);
+      if (i === 1) {
+        await page.locator('.ex').first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 70));
+        await shot(page, `look-${key}-2`, false);
+      }
+    }
+    await finish(page);
+    await page.getByRole('button', { name: 'Finish', exact: true }).last().click();
+    await expect(page.getByRole('heading', { name: 'Push done' })).toBeVisible();
+    await page.waitForTimeout(2200);
+    await shot(page, `look-${key}-3`, false);
+    await to(page, 'body');
+    await expect(page.getByText('3 of 11 muscles covered')).toBeVisible();
+    await page.waitForTimeout(1600);
+    await shot(page, `look-${key}-4`, false);
+  });
+}

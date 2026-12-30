@@ -145,8 +145,10 @@ export interface MobilityDay {
   savedAt: number;
 }
 
+export type Look = 'glass' | 'calm' | 'editorial' | 'night' | 'kinetic';
+
 export interface Settings {
-  theme: 'dark' | 'light';
+  look: Look;
   sound: boolean;
   vibration: boolean;
   keepAwake: boolean;
