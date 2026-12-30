@@ -407,9 +407,26 @@ test('every exercise of every day shows its own three sets with kg and reps, and
       await shot(page, 'a-workout');
       // A pair goes on alternating: after the first calf raise comes the first leg raise.
       const pair = page.locator('.ex.paired');
-      await pair.locator('.tick').first().click();
+      await pair.locator('.set .tick').first().click();
       await expect(pair.locator('.ex-part').nth(1).locator('.set').first()).toHaveClass(/open/);
       await expect(page.getByTestId('rest-left')).toBeVisible();
+      // One tick for the whole exercise: it fills in what is left, keeps typed values, and unticks on a second tap.
+      const curl = page.locator('.ex-part').nth(2);
+      const all = curl.getByRole('button', { name: 'Seated leg curl, all sets done' });
+      await curl.getByLabel('Seated leg curl, set 2, reps').fill('11');
+      await all.click();
+      await expect(curl.locator('.set.done')).toHaveCount(3);
+      await expect(curl.getByLabel('Seated leg curl, set 2, reps')).toHaveValue('11');
+      await expect(all).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.set.done'), 'other exercises are left alone').toHaveCount(4);
+      await expect(page.getByText('Rest after seated leg curl')).toBeVisible();
+      await curl.scrollIntoViewIfNeeded();
+      await shot(page, 'a-tick-all', false);
+      await all.click();
+      await expect(curl.locator('.set.done')).toHaveCount(0);
+      await curl.locator('.set .tick').first().click();
+      await all.click();
+      await expect(curl.locator('.set.done'), 'finishes a half-done exercise').toHaveCount(3);
     }
     await page.getByRole('button', { name: 'Discard workout' }).click();
     await page.getByRole('button', { name: 'Discard', exact: true }).click();

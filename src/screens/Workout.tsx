@@ -152,22 +152,26 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
       if (r) fn(r, e);
     });
 
-  const tick = async (entry: Entry, set: SetRow) => {
+  /** One set, or every set of the exercise: ticks what is still open, and unticks only when all of it was done. */
+  const tick = async (entry: Entry, set?: SetRow) => {
     unlockAudio();
     (document.activeElement as HTMLElement | null)?.blur();
     let ticked = false;
-    await editSet(entry.id, set.id, (r, e) => {
-      if (r.done) {
+    await edit(entry.id, (e) => {
+      const rows = set ? e.sets.filter((r) => r.id === set.id) : e.sets;
+      const open = rows.filter((r) => !r.done);
+      for (const r of open) {
+        if (!r.secs) r.reps ??= defaultReps(e, r);
+        // Exercises without a weight in the plan: type it once, the next sets take it over.
+        if (r.type !== 'warmup') e.sets.forEach((x) => { if (!x.done && x.type !== 'warmup') x.weight ??= r.weight; });
+        r.done = true;
+        if (live) r.doneAt = Date.now();
+        ticked = true;
+      }
+      if (!open.length) for (const r of rows) {
         r.done = false;
         if (live) delete r.doneAt; // when editing, keep the time so the export order stays
-        return;
       }
-      if (!r.secs) r.reps ??= defaultReps(e, r);
-      // Exercises without a weight in the plan: type it once, the next sets take it over.
-      if (r.type !== 'warmup') e.sets.forEach((x) => { if (!x.done && x.type !== 'warmup') x.weight ??= r.weight; });
-      r.done = true;
-      if (live) r.doneAt = Date.now();
-      ticked = true;
     });
     setPicked(null);
     if (ticked && live) {
@@ -208,7 +212,12 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
         return (
           <div key={e.id} className="ex-part">
             <EntryHead e={e} tag={paired ? 'ABCDEFGH'[i] : undefined} onMenu={() => setMenu(e.id)} onNote={(v) => edit(e.id, (x) => { x.note = v; })} />
-            {rows.length > 0 && <div className="set-grid set-labels" aria-hidden="true"><span>Set</span><span>Previous</span><span>kg</span><span>Reps</span><span /></div>}
+            {rows.length > 0 && (
+              <div className="set-grid set-labels">
+                <span>Set</span><span>Previous</span><span>kg</span><span>Reps</span>
+                <button className="tick all" aria-pressed={rows.every((o) => o.set.done)} aria-label={`${e.name}, all sets done`} onClick={() => tick(e)}>{rows.every((o) => o.set.done) ? <Icon n="check" /> : 'All'}</button>
+              </div>
+            )}
             {rows.map(({ set }) => {
               const isWarm = set.type === 'warmup';
               const n = e.sets.filter((x) => (x.type === 'warmup') === isWarm).findIndex((x) => x.id === set.id);
