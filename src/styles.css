@@ -7,7 +7,7 @@
   --accent: #d9a184; --on-accent: #1d100a; --accent-soft: rgba(217, 161, 132, .16); --sage: #8fa377; --sage-soft: #2a3025;
   --h0: #4f4f4f; --h1: #7a4028; --h2: #b4632c; --h3: #e38b3a; --h4: #ffc168;
   --dot: rgba(62, 62, 62, .5); --glass: rgba(10, 10, 10, .96); --shade: rgba(0, 0, 0, .55);
-  --hero: var(--card); --hero-ink: var(--soft); --bubble: rgba(255, 255, 255, .09); --figure: #2f2f2f; --cell: #272727; --ring: #5a5a5a;
+  --hero: var(--card); --hero-title: var(--ink); --hero-ink: #c4c4c4; --hero-kick: var(--dim); --bubble: rgba(255, 255, 255, .09); --figure: #2f2f2f; --cell: #272727; --ring: #5a5a5a;
   --action: var(--ink); --on-action: var(--on-ink); --on-sage: #0f140b; --lift: #242424; --lift-well: #333;
   --nav: linear-gradient(#1d1d1d, #131313); --nav-ink: #b0b0b0; --nav-edge: #333; --go: radial-gradient(circle at 50% 35%, #e3b096, #cf9273); --go-edge: #7c5542;
   --runner: none;
@@ -259,7 +259,8 @@ label .num { display: block; color: var(--ink); font: 700 19px/1 var(--f); }
 /* Today */
 .today-head { display: flex; align-items: center; gap: 12px; padding: 8px 2px 4px; }
 .today-head h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.02em; }
-.hero { position: relative; isolation: isolate; overflow: hidden; margin-top: 14px; padding: 22px 22px 20px; border-radius: var(--r); background: var(--hero); }
+.hero { position: relative; isolation: isolate; overflow: hidden; margin-top: 14px; padding: 22px 22px 20px; border-radius: var(--r); background: var(--hero); color: var(--hero-title); }
+.hero .kicker { color: var(--hero-kick); }
 .hero::before, .hero::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; }
 .hero::before { left: -52px; top: 34px; width: 176px; height: 176px; background: var(--accent-soft); }
 .hero::after { left: 150px; top: -44px; width: 92px; height: 92px; background: var(--bubble); }
@@ -317,7 +318,8 @@ section > ul.card { margin-top: 0; }
 .ex-part + .ex-part { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .add-set { margin-top: 8px; }
 .plan-list li { gap: 0; }
-.plan-list .icon-btn { flex: none; width: 44px; height: 44px; min-height: 44px; display: grid; }
+.plan-list.lines.tap .icon-btn { flex: none; width: 44px; height: 44px; min-height: 44px; display: grid; }
+.plan-list .open { flex: 1; min-width: 0; }
 .fields.three { grid-template-columns: repeat(3, 1fr); }
 .edit-head { align-items: center; margin: 14px 4px 0; }
 .edit-head h2.kicker { margin: 0; padding: 0; }
