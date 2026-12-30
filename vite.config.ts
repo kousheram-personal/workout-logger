@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
       includeAssets: ['icon-180.png'],
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,woff,woff2}'], navigateFallback: 'index.html' },
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,png,svg,woff,woff2}'], navigateFallback: 'index.html' },
       manifest: {
         name: 'Workout Log',
         short_name: 'Workout Log',

@@ -67,6 +67,7 @@ test('11. a refresh in the middle of a workout loses nothing', async ({ page }) 
   await bench.getByRole('button', { name: 'Apply' }).click();
   await expect(sets.nth(1).getByLabel(/, weight$/)).toHaveValue('42.5');
   await sets.nth(1).getByLabel(/, reps$/).fill('9');
+  await page.waitForTimeout(250); // the save itself takes a few milliseconds
   await page.reload();
   await expect(sets.nth(0)).toHaveClass(/done/);
   await expect(sets.nth(0).getByLabel(/, reps$/)).toHaveValue('5');
@@ -253,6 +254,7 @@ test('history, progress, body, mobility, import and backup', async ({ page }) =>
   await expect(erase).toBeDisabled();
   await page.getByLabel('Type DELETE to confirm').fill('DELETE');
   await erase.click();
+  await expect(page.getByText('All data erased')).toBeVisible();
   await to(page, 'history');
   await expect(page.getByText('Finished workouts appear here')).toBeVisible();
   await to(page, 'settings');

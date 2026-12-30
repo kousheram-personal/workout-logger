@@ -25,7 +25,8 @@ class AppDb extends Dexie {
   weightEvents!: Table<WeightEvent, string>;
   kv!: Table<Kv, string>;
   constructor() {
-    super('workout-log');
+    // strict: a ticked set is on disk before the save counts as done, so a crash cannot lose it.
+    super('workout-log', { chromeTransactionDurability: 'strict' });
     this.version(1).stores({ sessions: 'id, status, start', body: 'id, date', mobility: 'date', weightEvents: 'id, at', kv: 'key' });
   }
 }
