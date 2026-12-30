@@ -319,7 +319,7 @@ section > ul.card { margin-top: 0; }
 .add-set { margin-top: 8px; }
 .plan-list li { gap: 0; }
 .plan-list.lines.tap .icon-btn { flex: none; width: 44px; height: 44px; min-height: 44px; display: grid; }
-.plan-list .open { flex: 1; min-width: 0; }
+.plan-list .open { flex: 1; min-width: 0; padding: 8px 0; }
 .fields.three { grid-template-columns: repeat(3, 1fr); }
 .edit-head { align-items: center; margin: 14px 4px 0; }
 .edit-head h2.kicker { margin: 0; padding: 0; }
