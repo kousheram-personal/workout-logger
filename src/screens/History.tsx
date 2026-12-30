@@ -30,7 +30,7 @@ export function History({ sessions, settings, events }: Ctx) {
               <button className="session" onClick={() => go(`session/${s.id}`)}>
                 <i className="chip" />
                 <span className="grow"><b>{s.title}</b><small>{fmtDayYear(s.start)}, {hm(s.start)}{s.imported ? ', imported' : ''}</small>
-                  <small>{sets || s.cardio?.done ? [`${sets} sets`, vol ? `${vol.toLocaleString('en-GB')} kg` : '', fmtDuration((s.end ?? s.start) - s.start)].filter(Boolean).join(' / ') : 'Nothing ticked yet'}</small></span>
+                  <small>{sets || s.cardio?.done ? [`${sets} ${sets === 1 ? 'set' : 'sets'}`, vol ? `${vol.toLocaleString('en-GB')} kg` : '', fmtDuration((s.end ?? s.start) - s.start)].filter(Boolean).join(' / ') : 'Nothing ticked yet'}</small></span>
               </button>
               <button className="icon-btn" aria-label={`Delete ${s.title}, ${fmtDayYear(s.start)}`} onClick={() => remove(s)}><Icon n="trash" /></button>
             </li>
@@ -58,7 +58,7 @@ function AddPast({ onClose, onAdd }: { onClose: () => void; onAdd: (k: WorkoutKe
     <Sheet title="Add a past session" onClose={onClose}>
       <Seg label="Workout" value={k} options={PLAN.rotation.map((v) => ({ v, t: PLAN.workouts[v].title }))} onChange={setK} />
       <div className="fields">
-        <label>Date and time<input type="datetime-local" value={when} max={toLocalInput(Date.now())} onChange={(e) => setWhen(e.target.value)} /></label>
+        <label className="wide">Date and time<input type="datetime-local" value={when} max={toLocalInput(Date.now())} onChange={(e) => setWhen(e.target.value)} /></label>
         <label>Minutes<Num whole label="Length in minutes" value={minutes} onChange={setMinutes} /></label>
       </div>
       {bad && <p className="error">Choose a date and time in the past.</p>}

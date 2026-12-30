@@ -66,7 +66,7 @@ export function LineChart({ title, unit, lines, flip }: { title: string; unit: s
       <div ref={box}>
         {all.length === 0 ? <p className="empty">No data yet.</p> : (
           <svg width={w} height={H} role="img" aria-label={`${title}, ${times.length} points. Values are in the table below.`} onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => setAt(null)}>
-            {ticks.map((v) => <g key={v}><line className="grid" x1={L} x2={w - R} y1={y(v)} y2={y(v)} /><text x={L - 6} y={y(v) + 4} textAnchor="end">{r1(v)}</text></g>)}
+            {ticks.map((v) => <g key={v}><line className="grid" x1={L} x2={w - R} y1={y(v)} y2={y(v)} /><text x={L - 6} y={y(v) + 4} textAnchor="end">{Math.round(v * 100) / 100}</text></g>)}
             <text x={times.length > 1 ? L : x(t0)} y={H - 6} textAnchor={times.length > 1 ? 'start' : 'middle'}>{fmtShort(t0)}</text>
             {times.length > 1 && <text x={w - R} y={H - 6} textAnchor="end">{fmtShort(t1)}</text>}
             {at !== null && <line className="cross" x1={x(at)} x2={x(at)} y1={T} y2={H - B} />}

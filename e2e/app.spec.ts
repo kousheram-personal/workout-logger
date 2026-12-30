@@ -62,6 +62,7 @@ test('11. a refresh in the middle of a workout loses nothing', async ({ page }) 
   await sets.nth(0).locator('.tick').click();
   await expect(bench.getByText(/Below 6 reps/)).toBeVisible();
   await expect(page.getByTestId('rest-left')).toHaveText(/1:59|2:00/);
+  await expect(sets.nth(1), 'moves on past skipped warm-ups').toHaveClass(/open/);
   await bench.scrollIntoViewIfNeeded();
   await shot(page, '04-suggestion', false);
   await bench.getByRole('button', { name: 'Apply' }).click();
@@ -95,6 +96,8 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   await logAll(page, '12');
   await page.getByLabel('Average heart rate').fill('128');
   await page.getByRole('button', { name: 'Tick cardio as done' }).click();
+  const bg = (label: string) => page.getByLabel(label).evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await bg('Cardio minutes'), 'cardio boxes stay visible').not.toBe('rgba(0, 0, 0, 0)');
   await shot(page, '06-workout-done');
   await finish(page);
   await expect(page.getByRole('heading', { name: 'Upper done' })).toBeVisible();
@@ -103,6 +106,11 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   await shot(page, '07-summary');
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('heading', { name: 'Lower' })).toBeVisible();
+  await to(page, 'progress');
+  await page.getByLabel('Exercise').selectOption('Pull Up (Assisted)');
+  await expect(page.getByText('Assistance (less is better)')).toBeVisible();
+  await expect(page.getByText('Volume')).toHaveCount(0);
+  await shot(page, '17b-assisted');
   await to(page, 'export');
   const dl = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Workout CSV' }).click();

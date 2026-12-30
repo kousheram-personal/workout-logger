@@ -137,7 +137,9 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
   const paired = unit.entries.length > 1;
   const separated = !paired && unit.entries[0].pair && s.separate.includes(unit.entries[0].pair) ? unit.entries[0].pair : null;
   const order = setOrder(unit);
-  const current = picked && order.some((o) => o.set.id === picked) ? picked : live ? order.find((o) => !o.set.done)?.set.id : undefined;
+  // The next set to do comes after the last ticked one, so skipped warm-ups are passed over.
+  const following = order.slice(order.findLastIndex((o) => o.set.done) + 1)[0] ?? order.find((o) => !o.set.done);
+  const current = picked && order.some((o) => o.set.id === picked) ? picked : live ? following?.set.id : undefined;
 
   const edit = (entryId: string, fn: (e: Entry) => void) =>
     mutate(s.id, (x) => {

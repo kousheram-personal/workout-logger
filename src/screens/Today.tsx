@@ -6,7 +6,7 @@ import { unlockAudio, useNow } from '../device';
 import { PLAN, cardioFor, dayKind, nextWorkout, planWeek, reviewDue, targetLeft } from '../logic/plan';
 import { workingWeights } from '../logic/progression';
 import { createSession, num } from '../logic/session';
-import { daysBetween, fmtDay, fmtDayYear, fmtDuration, parseYmd } from '../logic/dates';
+import { daysBetween, fmtDay, fmtDuration, parseYmd } from '../logic/dates';
 import { Icon, Sheet, go } from '../ui';
 
 /** The five workouts as plates on a bar; the next one is the big coloured plate. */
@@ -112,7 +112,7 @@ export function Today({ sessions, settings, events }: Ctx) {
               </button>
             ))}
           </div>
-          <p className="muted">The plan then continues from the workout you pick. {fmtDayYear(now)}.</p>
+          <p className="muted">The plan then continues from the workout you pick.</p>
         </Sheet>
       )}
     </div>
