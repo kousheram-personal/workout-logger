@@ -9,7 +9,7 @@ const WEEKS = 12;
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const Medal = ({ id, name, off }: { id: string; name: string; off?: boolean }) => (
-  <li className={off ? 'off' : ''}><img src={`./medals/${id}${off ? '_off' : ''}.webp`} width="64" height="64" loading="lazy" alt="" /><span>{name}</span></li>
+  <li className={off ? 'off' : ''}><img src={`./medals/${id}.webp`} width="64" height="64" loading="lazy" alt="" /><span>{name}</span></li>
 );
 
 /** Totals, the last twelve weeks and the medals. */

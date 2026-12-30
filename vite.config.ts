@@ -9,9 +9,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'script-defer',
+      injectRegister: false,
       includeAssets: ['icon-180.png'],
-      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,png,svg,webp,woff,woff2}'], navigateFallback: 'index.html' },
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,png,svg,webp,woff,woff2}'], globIgnores: ['**/nunito-{cyrillic,vietnamese,extra}*'], navigateFallback: 'index.html' },
       manifest: {
         name: 'Workout Log',
         short_name: 'Workout Log',

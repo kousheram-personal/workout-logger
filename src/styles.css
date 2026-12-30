@@ -347,6 +347,7 @@ section > ul.card { margin-top: 0; }
 .medals { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 16px 6px; }
 .medals li { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: 12.5px; font-weight: 600; line-height: 1.25; }
 .medals .off { color: var(--dim); }
+.medals .off img { filter: grayscale(1) brightness(.5); }
 .bars i { background: var(--accent); border-radius: 7px; }
 .won { border-color: var(--accent); }
 .won .medals img { width: 84px; height: 84px; animation: pop .8s cubic-bezier(.2, 1.5, .4, 1) .5s backwards; }
