@@ -14,9 +14,6 @@ const TYPES: { v: SetType; t: string }[] = [
   { v: 'normal', t: 'Normal' }, { v: 'warmup', t: 'Warm-up' }, { v: 'dropset', t: 'Dropset' }, { v: 'failure', t: 'Failure' },
 ];
 const VARIANTS: { v: Variant; t: string }[] = [{ v: 'floor', t: 'Floor' }, { v: 'band', t: 'Band' }, { v: 'raised bar', t: 'Raised bar' }];
-const CARDIO: { v: CardioType; t: string }[] = [
-  { v: 'treadmill', t: 'Treadmill' }, { v: 'walking', t: 'Walk' }, { v: 'cycling', t: 'Bike' }, { v: 'elliptical', t: 'Cross-trainer' },
-];
 const range = (a: number, b: number) => (a === b ? `${a}` : `${a}-${b}`);
 
 /** The live workout, and the editor for a finished one. */
