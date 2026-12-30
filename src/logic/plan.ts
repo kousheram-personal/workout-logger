@@ -8,6 +8,13 @@ export const SLOT: Record<string, Slot> = Object.fromEntries(ALL_SLOTS.map((s) =
 /** First plan slot with this exercise title, for muscle and display name. */
 export const slotByHevy = (hevy: string) => ALL_SLOTS.find((s) => s.hevy === hevy);
 export const MUSCLES = [...new Set(ALL_SLOTS.map((s) => s.muscle))];
+/** Working sets per muscle in one planned workout. */
+const PLANNED = Object.fromEntries(PLAN.rotation.map((k) => {
+  const m: Record<string, number> = {};
+  for (const x of PLAN.workouts[k].slots) m[x.muscle] = (m[x.muscle] ?? 0) + x.sets;
+  return [k, m];
+}));
+export const plannedSets = (k: WorkoutKey) => PLANNED[k];
 export const weightKey = (s: Slot) => s.group ?? s.id;
 
 /** Finished, with something actually logged in it. */

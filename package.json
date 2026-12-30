@@ -1,6 +1,7 @@
 {
   "name": "workout-logger",
   "private": true,
+  "license": "GPL-3.0-only",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
@@ -11,7 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/barlow-condensed": "6.0.1",
+    "@fontsource-variable/nunito": "6.0.2",
     "dexie": "4.4.7",
     "dexie-react-hooks": "4.4.0",
     "react": "19.3.1",

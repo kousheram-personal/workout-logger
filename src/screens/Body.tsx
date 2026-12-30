@@ -24,6 +24,7 @@ export function Body({ sessions }: Ctx) {
           <button className="icon-btn" aria-label="Week after" disabled={mon >= thisWeek} onClick={() => setMon(+addDays(mon, 7))}><Icon n="go" /></button>
         </div>
         <BodyMap key={mon} sets={Object.fromEntries(rows.map((r) => [r.muscle, r.sets]))} animate />
+        <p className="legend" aria-hidden="true">Untouched<i /><i /><i /><i /><i />Most sets</p>
         <p className="covered"><b>{covered.length}</b> of {MUSCLES.length} muscles covered</p>
       </section>
       {rows.length > 0 && (

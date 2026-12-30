@@ -1,72 +1,25 @@
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
+import body from './body.json';
 
-type Part = [muscle: string, path: string, mirrored?: false];
-/** Own drawing. Each path is the right half around x = 0; an empty name is a part no exercise targets. */
-const ART: Record<'front' | 'back', Part[]> = {
-  front: [
-    ['', 'M-9,44 L9,44 C9,52 12,57 20,61 L-20,61 C-12,57 -9,52 -9,44Z', false],
-    ['', 'M11,53 C15,58 24,61 33,63 C25,66 14,67 7,68 C10,63 11,58 11,53Z'],
-    ['Shoulders', 'M36,63.5 C48,64 56,73 57,87 C57.5,94 56,99 53.5,103 C49,96 42,89 35.5,84 C32,77 32,69 36,63.5Z'],
-    ['Chest', 'M1.3,71 C10,67.5 22,66.5 31.5,68 C31,76 34,85 41.5,92 C40,105 29,113 16,111.5 C8,110.5 3,107.5 1.3,103Z'],
-    ['Biceps', 'M43.5,95 C47,99 51,103 54.5,106 C59,115 61.5,127 60,139 C57,145 52,145 49.5,139.5 C45,127 42.5,110 43.5,95Z'],
-    ['', 'M49.5,146 C53,149 58,148.5 61.5,143.5 C67.5,155 71.5,172 72,194 L64,196.5 C58,182 51,165 49.5,146Z'],
-    ['', 'M64.5,199.5 L72.5,197.5 C77,204 79,213 77.5,222 C76,229 72,232 69.5,229 C66,222 64,210 64.5,199.5Z'],
-    ['Core', 'M1.3,114 C6,115.5 11,115.8 15,115 C16,120 16,125 15.5,129 L1.3,130Z'],
-    ['Core', 'M1.3,133 L15.5,132 C16,138 16,143 15.5,147 L1.3,148.5Z'],
-    ['Core', 'M1.3,151.5 L15.5,150 C16,156 15.5,162 15,166 L1.3,168Z'],
-    ['Core', 'M1.3,171 L14.5,169 C13.5,182 8,194 1.3,201Z'],
-    ['Core', 'M18.5,114.5 C28,113 36,107.5 40,101 C39.5,112 37,122 35.5,133 C34.5,146 36,156 37,164 C31,170 24,179 17.5,187 C19,165 19.5,138 18.5,114.5Z'],
-    ['Quads', 'M38.5,170 C46,190 49.5,216 46,243 C44.5,256 41,266 37,269 C33,264 31.5,252 30,240 C28,222 25,205 21,190 C27,183 34,176 38.5,170Z'],
-    ['Quads', 'M18.5,193.5 C23,208 26,226 27.5,243 C29,257 30,266 27.5,273 C23.5,279 16.5,276 15,268 C12,250 13,216 18.5,193.5Z'],
-    ['Adductors', 'M2,206 C8,201 12,197.5 15.5,193.5 C11,210 10,228 11.5,248 C6,236 2.5,221 2,206Z'],
-    ['', 'M16,281 C21,284 30,282 35.5,274 C38,280 37.5,288 34,294 C29,298 21,298 17.5,294 C15,290 15,285 16,281Z'],
-    ['Calves', 'M36,297 C42.5,309 43,326 38.5,341 C36,350 34,358 33,367 L29,367 C30,345 30,320 29.5,300 C32,300 34,299 36,297Z'],
-    ['Calves', 'M16.5,297 C12,309 12.5,325 17,340 C19,350 20,358 20.5,367 L26,367 C26.5,345 26.5,320 26,300.5 C22.5,300.5 19,299.5 16.5,297Z'],
-    ['', 'M20,371 L33.5,371 C35,378 39,384 40,389 C40,393 36,394 30,394 L20,394 C17.5,388 18.5,378 20,371Z'],
-  ],
-  back: [
-    ['Back', 'M1.3,43 L8,44 C9,53 13,58 21,61 C27,63 32,63.5 35,64 C27,72 15,87 9,103 C6,112 3,122 1.3,130Z'],
-    ['Shoulders', 'M38,63.5 C49,65 56,73.5 57,87 C57.5,94 56,99 53.5,103 C49,94 42,86 31,80 C31.5,73 34,67 38,63.5Z'],
-    ['Back', 'M28.5,81.5 C36,85 41,90 43.5,96 C44,99 43,101 42,102 C33,103 22,100 13.5,101 C16.5,94 22,87 28.5,81.5Z'],
-    ['Back', 'M12,104.5 C22,103 32,106 41,105.5 C41,121 37,138 27.5,154 C19,148 9,139 3.5,130 C6,121 8.5,112 12,104.5Z'],
-    ['Lower back', 'M1.3,134 C8,144 17,151.5 26,157.5 C26,162 27,165 28,167 C18,169 8,174 1.3,181Z'],
-    ['Triceps', 'M44.5,97 C47,101 51,104.5 54.5,106.5 C60,116 62.5,128 61.5,141 C58,146 52,145 49.5,140 C45,127 43.5,111 44.5,97Z'],
-    ['', 'M49.5,146 C53,149 58,148.5 62,144 C68,155 71.5,172 72,194 L64,196.5 C58,182 51,165 49.5,146Z'],
-    ['', 'M64.5,199.5 L72.5,197.5 C77,204 79,213 77.5,222 C76,229 72,232 69.5,229 C66,222 64,210 64.5,199.5Z'],
-    ['', 'M1.3,185 C9,176 20,171 31,170 C40,176 45,192 43,207 C38,217 24,221 12,218.5 C6,217 2.5,214 1.3,210Z'],
-    ['Hamstrings', 'M45,211 C48.5,230 46,252 39,272 C36,279 31,279 29.5,272 C27,256 26,239 26.5,223.5 C34,222 41,218 45,211Z'],
-    ['Hamstrings', 'M3,218 C9,222.5 16,224 23.5,223.5 C23,240 24.5,257 27,273 C25.5,280 18,280.5 16,274 C10,256 5,237 3,218Z'],
-    ['Calves', 'M29,286 C37,287 43,299 42.5,314 C42,327 38,337 33,340 C30,334 28.5,324 28.5,312Z'],
-    ['Calves', 'M26,286 C18,287 12,298 12.5,313 C13,326 17,336 22,339 C24.5,333 26,324 26,312Z'],
-    ['', 'M22,343 C25,342 29,342 32,344 C33,352 32.5,360 32,368 L22,368 C22,360 21.5,351 22,343Z'],
-    ['', 'M20.5,371.5 L33.5,371.5 C35.5,377 38,383 38,388 C36,392 22,392 19.5,388 C19,382 19.5,377 20.5,371.5Z'],
-  ],
-};
+const PARTS = Object.entries(body.parts);
 
-/** Front and back of the body with the trained muscles lit: more sets, stronger colour. */
-export function BodyMap({ sets, animate, plain }: { sets: Record<string, number>; animate?: boolean; plain?: boolean }) {
+/**
+ * Front and back of the body with the trained muscles lit: more sets, brighter colour.
+ * Shapes from GymMane by InlitX (GPL-3.0), regrouped to the muscles of this plan.
+ */
+export const BodyMap = memo(function BodyMap({ sets, animate, mini, plain }: { sets: Record<string, number>; animate?: boolean; mini?: boolean; plain?: boolean }) {
   const worked = Object.keys(sets).filter((m) => sets[m] > 0).sort((a, b) => sets[b] - sets[a]);
   const top = Math.max(1, ...worked.map((m) => sets[m]));
-  const side = (parts: Part[]) => (
-    <>
-      <ellipse className="muscle" cx="0" cy="24" rx="14.5" ry="19" />
-      {parts.map(([m, d, mirrored], i) => {
-        const at = worked.indexOf(m);
-        const on = m !== '' && at >= 0;
-        const style = on ? ({ '--lv': `${plain ? 100 : Math.round(50 + (50 * sets[m]) / top)}%`, '--at': `${300 + at * 220}ms` } as CSSProperties) : undefined;
-        return (
-          <g key={i} className={on ? 'muscle on' : 'muscle'} style={style}>
-            <path d={d} />
-            {mirrored !== false && <path d={d} transform="scale(-1 1)" />}
-          </g>
-        );
-      })}
-    </>
-  );
   return (
-    <svg className={animate ? 'body-map animate' : 'body-map'} viewBox="-82 0 354 396" role="img" aria-label={worked.length ? `Muscles: ${worked.join(', ')}` : 'No muscles trained yet'}>
-      <g>{side(ART.front)}</g>
-      <g transform="translate(190 0)">{side(ART.back)}</g>
+    <svg className={['body-map', animate && 'animate', mini && 'mini-body', plain && 'plain'].filter(Boolean).join(' ')} viewBox="0 0 535 462"
+      {...(mini ? { 'aria-hidden': true } : { role: 'img', 'aria-label': worked.length ? `Muscles: ${worked.join(', ')}` : 'No muscles trained yet' })}>
+      {!mini && body.base.map((d) => <path key={d.slice(0, 24)} className="base" d={d} />)}
+      {PARTS.map(([m, d]) => {
+        const at = worked.indexOf(m);
+        if (at < 0) return <path key={m} className="muscle" d={d} />;
+        const style = { '--c': `var(--h${1 + Math.round((sets[m] / top) * 3)})`, '--at': `${300 + at * 220}ms` } as CSSProperties;
+        return <path key={m} className="muscle on" style={style} d={d} />;
+      })}
     </svg>
   );
-}
+});

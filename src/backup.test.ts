@@ -10,7 +10,7 @@ it('backs up and restores everything', async () => {
   await db.sessions.add(s);
   await db.weightEvents.add({ id: 'e', key: 'row', at: 1, weight: 55, step: 5 });
   await db.mobility.put({ date: '2027-01-04', done: ['before:ankle'], savedAt: 1 });
-  await saveSettings({ look: 'calm', intervalsAllowed: true });
+  await saveSettings({ sound: false, intervalsAllowed: true });
   const before = await makeBackup();
   await eraseAll();
   expect(await db.sessions.count()).toBe(0);

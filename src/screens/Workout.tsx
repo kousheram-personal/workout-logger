@@ -9,6 +9,7 @@ import { describeSets, lastTime, moveUnit, newSet, num, previousFor, setOrder, s
 import { fmtClock, fmtDayYear, fromLocalInput, toLocalInput, ymd } from '../logic/dates';
 import { Head, Icon, Note, Num, Seg, Sheet, Switch, ask, go, toast } from '../ui';
 import { MobilityList } from './Mobility';
+import { Drawing } from '../art';
 
 const LEFT = [0, 1, 2, 3, 4].map((v) => ({ v, t: v === 4 ? '4+' : String(v) }));
 const TYPES: { v: SetType; t: string }[] = [
@@ -59,6 +60,10 @@ export function SessionScreen({ s, sessions, settings }: { s: Session } & Ctx) {
           {live ? <Elapsed start={s.start} /> : null}
           {live ? <button className="btn day small" onClick={finish}>Finish</button> : <button className="btn day small" onClick={() => go('history')}>Done</button>}
         </Head>
+        <div className="segs" aria-hidden="true">{all.map((u) => {
+          const sets = u.entries.filter((e) => !e.skipped).flatMap((e) => e.sets.filter((x) => x.type !== 'warmup'));
+          return <i key={u.entries[0].id}><b style={{ width: `${sets.length ? (sets.filter((x) => x.done).length / sets.length) * 100 : 100}%` }} /></i>;
+        })}</div>
       </div>
 
       {live ? (
@@ -275,6 +280,8 @@ function EntryHead({ e, tag, prev, onMenu, onNote, onWeight }: { e: Entry; tag?:
       </div>
       {e.skipped ? <p className="muted">Skipped</p> : (
         <>
+          <p className="chips"><span>{e.muscle}</span></p>
+          <Drawing hevy={e.hevy} name={e.name} />
           <div className="boxes">
             <div className="box">
               <small>Today{e.assisted ? ', assistance' : ''}</small>

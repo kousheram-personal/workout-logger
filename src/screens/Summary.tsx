@@ -3,11 +3,12 @@ import type { Ctx } from '../App';
 import type { Session } from '../types';
 import { BodyMap } from '../BodyMap';
 import { applySession, workingWeights } from '../logic/progression';
-import { isWorking, musclesOf, personalBests, volume, workingSets } from '../logic/stats';
+import { MEDALS, isWorking, medalsOf, musclesOf, personalBests, volume, workingSets } from '../logic/stats';
 import { doneThisWeek } from '../logic/plan';
 import { fmtDayYear, fmtDuration } from '../logic/dates';
 import { num } from '../logic/session';
 import { go } from '../ui';
+import { Medal } from './Overview';
 
 /** Counts up once when the screen opens. */
 function Count({ to }: { to: number }) {
@@ -30,6 +31,10 @@ export function Summary({ s, sessions, events }: { s: Session } & Ctx) {
   const end = s.end ?? s.start;
   const out = applySession(s, workingWeights(events, sessions.filter((x) => x.id !== s.id), end));
   const pbs = personalBests(s, sessions);
+  const before = sessions.filter((x) => x.id !== s.id && x.start < s.start);
+  const had = medalsOf(before);
+  const won = medalsOf([...before, s]);
+  const medals = MEDALS.filter(([m]) => won.has(m) && !had.has(m));
   const muscles = musclesOf([s]);
   const kg = Math.round(volume(s));
   const reps = s.entries.flatMap((e) => e.sets).filter(isWorking).reduce((n, x) => n + (x.reps ?? 0), 0);
@@ -38,7 +43,7 @@ export function Summary({ s, sessions, events }: { s: Session } & Ctx) {
     <div className="summary">
       <header>
         <p className="kicker">{fmtDayYear(s.start)}</p>
-        <h1 className="today-title">{s.title} done</h1>
+        <h1 className="shout">{s.title} done</h1>
         {kg > 0 && <p className="moved">You moved <b><Count to={kg} /> kg</b></p>}
       </header>
       <section className="card burst">
@@ -51,6 +56,12 @@ export function Summary({ s, sessions, events }: { s: Session } & Ctx) {
         <div><dt>Working sets</dt><dd><Count to={workingSets(s)} /></dd></div>
         <div><dt>Reps</dt><dd><Count to={reps} /></dd></div>
       </dl>
+      {medals.length > 0 && (
+        <section className="card won">
+          <h2>{medals.length === 1 ? 'New medal' : `${medals.length} new medals`}</h2>
+          <ul className="medals">{medals.map(([id, name]) => <Medal key={id} id={id} name={name} />)}</ul>
+        </section>
+      )}
       {week > 0 && (
         <section className="card">
           <h2>{week >= 5 ? 'All five workouts done this week' : `Workout ${week} of 5 this week`}</h2>

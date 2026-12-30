@@ -37,3 +37,7 @@ Open it once from the new icon while online. After that it works offline. Always
 - `src/screens/`: one file per screen.
 
 Working weights are not stored. They are recalculated from the starting weights, manual edits and finished sessions, so correcting or deleting an old session also corrects the weights.
+
+## Licence and credits
+
+Based on GymMane by InlitX. This app is under the GNU General Public License version 3 (`LICENSE`). The exercise drawings are under CC BY-SA 4.0. See `CREDITS.md`.

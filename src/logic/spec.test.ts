@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { BodyEntry, MobilityDay, Session, WorkoutKey } from '../types';
 import { ALL_SLOTS, PLAN, SLOW_JOG_NOTE, cardioFor, nextWorkout, week1Of, weightKey } from './plan';
@@ -5,6 +6,7 @@ import { applySession, startingWeights, suggest, workingWeights } from './progre
 import { createSession, lastTime, newSet, previousFor, swapEntry, units } from './session';
 import { parseWorkoutCsv, splitNew, workoutCsv } from './csv';
 import { ymd } from './dates';
+import { heat, medalsOf, monthDays } from './stats';
 import { exportOverdue, marksAfter, pickExport } from './export';
 
 const at = (d: string, h = 7) => +new Date(`${d}T${String(h).padStart(2, '0')}:18:00`);
@@ -191,4 +193,30 @@ describe('section 6, export screen', () => {
     expect(exportOverdue(null, all.sessions, now)).toBe(12);
     expect(exportOverdue(null, [all.sessions[0]], now)).toBeNull();
   });
+});
+
+it('calendar, consistency grid and medals', () => {
+  // January 2027 starts on a Friday.
+  const jan = monthDays(2027, 0);
+  expect(jan.slice(0, 4)).toEqual([null, null, null, null]);
+  expect(jan.filter(Boolean)).toHaveLength(31);
+  expect(monthDays(2028, 1).filter(Boolean)).toHaveLength(29);
+
+  const s = fresh('push', '2027-01-04');
+  expect(medalsOf([s]).size).toBe(0); // nothing ticked yet
+  fill(s, 'push-bench', 10);
+  s.status = 'done';
+  expect([...medalsOf([s])]).toEqual(['firstWorkout', 'tonne1']); // 3 x 10 x 45 kg
+  const grid = heat([s], at('2027-01-04'), 12);
+  expect(grid).toHaveLength(12);
+  expect(grid.flat().filter((d) => d.level)).toEqual([{ at: +new Date(2027, 0, 4), level: 4 }]);
+});
+
+it('there is a drawing for every exercise in the plan', () => {
+  const art = readFileSync('src/art.tsx', 'utf8');
+  for (const x of ALL_SLOTS) {
+    const file = art.match(new RegExp(`'${x.hevy.replace(/[()]/g, '\\$&')}': '([a-z-]+)'`))?.[1];
+    expect(file, x.hevy).toBeTruthy();
+    expect(existsSync(`public/art/${file}.svg`) && existsSync(`public/art/${file}.webp`)).toBe(true);
+  }
 });

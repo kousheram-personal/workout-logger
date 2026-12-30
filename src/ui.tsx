@@ -91,11 +91,17 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 
 /* ---------- small parts ---------- */
 const PATHS = {
-  today: 'M2 12h3m14 0h3M5 7v10M8.5 4.5v15M15.5 4.5v15M19 7v10M8.5 12h7',
-  history: 'M4 6h16M4 12h16M4 18h10',
   progress: 'M4 18l5-6 4 3 7-9M4 21h16',
-  body: 'M5 4h14v16H5zM9 8.5a4 4 0 0 1 6 0M12 9l1.2-1.8',
+  body: 'M12 6.5a2 2 0 1 0 0-4a2 2 0 0 0 0 4M5 9.5h14M9.5 9.5V15l-1 6.5M14.5 9.5V15l1 6.5M9.5 15h5',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  home: 'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z',
+  calendar: 'M5 5.5h14V20H5zM5 10h14M8.5 3v4M15.5 3v4M9 15l2 2 4-4',
+  play: 'M8 5.5v13l10.5-6.5z',
+  bed: 'M3 6v12M3 15.5h18V18M21 15.5V13a3 3 0 0 0-3-3h-7v5.5M7 11.5h.01',
+  sliders: 'M4 8h7M17 8h3M4 16h3M13 16h7M11 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M7 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+  stretch: 'M12 5.5a1.8 1.8 0 1 0 0-3.6a1.8 1.8 0 0 0 0 3.6M4.5 5.5L12 9.5l7.5-4M12 9.5v5l-5 6M12 14.5l5 6',
+  file: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14',
+  info: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17M12 11v5M12 8h.01',
   back: 'M15 5l-7 7 7 7',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -104,12 +110,12 @@ const PATHS = {
   go: 'M9 5l7 7-7 7',
 } as const;
 export const Icon = ({ n }: { n: keyof typeof PATHS }) => (
-  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={n === 'more' ? 3.4 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>
+  <svg viewBox="0 0 24 24" width="24" height="24" fill={n === 'play' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={n === 'more' ? 3.4 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>
 );
 
 export const Head = ({ title, back, children }: { title: string; back?: string; children?: ReactNode }) => (
   <header className="head">
-    {back && <button className="icon-btn" aria-label="Back" onClick={() => go(back)}><Icon n="back" /></button>}
+    {back && <button className="round" aria-label="Back" onClick={() => go(back)}><Icon n="back" /></button>}
     <h1>{title}</h1>
     {children}
   </header>

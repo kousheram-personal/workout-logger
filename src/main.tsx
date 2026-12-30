@@ -1,6 +1,5 @@
-import '@fontsource/barlow-condensed/700.css';
+import '@fontsource-variable/nunito';
 import './styles.css';
-import './looks.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

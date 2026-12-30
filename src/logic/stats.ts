@@ -1,5 +1,5 @@
 import type { Entry, Session, SetRow } from '../types';
-import { addDays } from './dates';
+import { addDays, startOfDay } from './dates';
 import { isCompleted, slotByHevy } from './plan';
 
 export const isWorking = (s: SetRow) => s.done && s.type !== 'warmup';
@@ -111,4 +111,46 @@ export function weeklySets(sessions: Session[], monday: number): { muscle: strin
   return Object.entries(musclesOf(sessions.filter((s) => s.start >= monday && s.start < to)))
     .map(([muscle, sets]) => ({ muscle, sets }))
     .sort((a, b) => b.sets - a.sets || a.muscle.localeCompare(b.muscle));
+}
+
+/** Sets logged per calendar day, for the last weeks up to this one. Cardio on its own counts as one. */
+export function heat(sessions: Session[], monday: number, weeks: number): { at: number; level: number }[][] {
+  const day: Record<number, number> = {};
+  for (const s of sessions) if (isCompleted(s)) {
+    const k = +startOfDay(s.start);
+    day[k] = (day[k] ?? 0) + Math.max(1, workingSets(s));
+  }
+  const max = Math.max(1, ...Object.values(day));
+  return Array.from({ length: weeks }, (_, w) => Array.from({ length: 7 }, (_, d) => {
+    const at = +addDays(monday, (w - weeks + 1) * 7 + d);
+    return { at, level: day[at] ? 1 + Math.round((day[at] / max) * 3) : 0 };
+  }));
+}
+
+/** Weeks of one month, Monday first; null pads the edges. */
+export function monthDays(year: number, month: number): (Date | null)[] {
+  const first = new Date(year, month, 1);
+  const pad = (first.getDay() + 6) % 7;
+  return [...Array<null>(pad).fill(null), ...Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => new Date(year, month, i + 1))];
+}
+
+export const MEDALS = [
+  ['firstWorkout', 'First workout'], ['firstRecord', 'First record'], ['workouts10', '10 workouts'], ['tonne1', '1 tonne lifted'],
+  ['sets100', '100 sets'], ['hours10', '10 hours'], ['tonnes10', '10 tonnes lifted'], ['workouts50', '50 workouts'],
+  ['hours50', '50 hours'], ['workouts100', '100 workouts'], ['tonnes100', '100 tonnes lifted'], ['sets1000', '1,000 sets'],
+] as const;
+
+export function medalsOf(sessions: Session[]): Set<string> {
+  const all = sessions.filter(isCompleted);
+  const n = all.length;
+  const sets = all.reduce((x, s) => x + workingSets(s), 0);
+  const kg = all.reduce((x, s) => x + volume(s), 0);
+  const h = all.reduce((x, s) => x + Math.max(0, (s.end ?? s.start) - s.start), 0) / 3600000;
+  const won: Record<(typeof MEDALS)[number][0], boolean> = {
+    firstWorkout: n >= 1, workouts10: n >= 10, workouts50: n >= 50, workouts100: n >= 100,
+    tonne1: kg >= 1000, tonnes10: kg >= 10000, tonnes100: kg >= 100000,
+    sets100: sets >= 100, sets1000: sets >= 1000, hours10: h >= 10, hours50: h >= 50,
+    firstRecord: all.some((s) => personalBests(s, all).length > 0),
+  };
+  return new Set(MEDALS.map((m) => m[0]).filter((m) => won[m]));
 }

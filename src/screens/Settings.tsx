@@ -10,11 +10,11 @@ import { fmtDayYear, ymd } from '../logic/dates';
 import { Head, Icon, Num, Sheet, Switch, ask, go, toast } from '../ui';
 
 export function More() {
-  const items = [['mobility', 'Mobility', 'Before gym, evening and Saturday'], ['export', 'Export and import', 'CSV files'], ['settings', 'Settings', 'Weights, timer, backup'], ['about', 'About', 'Safety note and how the app decides']] as const;
+  const items = [['mobility', 'Mobility', 'Before gym, evening and Saturday', 'stretch'], ['export', 'Export and import', 'CSV files', 'file'], ['settings', 'Settings', 'Weights, timer, backup', 'sliders'], ['about', 'About', 'Safety note, how the app decides, credits', 'info']] as const;
   return (
     <div>
-      <Head title="More" />
-      <div className="stack">{items.map(([r, t, d]) => <button key={r} className="row" onClick={() => go(r)}><span className="grow">{t}<small>{d}</small></span><Icon n="go" /></button>)}</div>
+      <Head title="More" back="today" />
+      <div className="stack">{items.map(([r, t, d, i]) => <button key={r} className="row" onClick={() => go(r)}><i className="disc"><Icon n={i} /></i><span className="grow">{t}<small>{d}</small></span><Icon n="go" /></button>)}</div>
     </div>
   );
 }
@@ -30,6 +30,10 @@ export function About() {
       <p>Always the workout after the last one you finished. A missed day moves everything on by one.</p>
       <h2>Your data</h2>
       <p>Everything stays in this browser on this device. Nothing is sent anywhere. Save a backup now and then, because clearing the browser's data also clears this log.</p>
+      <h2>Credits</h2>
+      <p>Based on GymMane by InlitX (github.com/InlitX/GymMane). The look, body map, medals and runner come from GymMane, changed for this app in December 2026.</p>
+      <p>Exercise drawings: Workout Guide by Bryl Lim, based on Everkinetic, under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). Font: Nunito, under the SIL Open Font License.</p>
+      <p>This app is free software under the GNU General Public License, version 3, and comes with no warranty. Source code and licence: github.com/kousheram-personal/workout-logger.</p>
     </div>
   );
 }

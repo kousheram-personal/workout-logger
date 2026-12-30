@@ -9,15 +9,16 @@ import { bestOf, exerciseSeries, weeklySets, type Point } from '../logic/stats';
 import { addDays, fmtDayYear, fmtShort, mondayOf, parseYmd } from '../logic/dates';
 import { num } from '../logic/session';
 import { Head, Icon, Seg } from '../ui';
+import { Overview } from './Overview';
 
 export function Progress({ sessions }: Ctx) {
-  const [tab, setTab] = useState<'ex' | 'sets' | 'body'>('ex');
+  const [tab, setTab] = useState<'all' | 'ex' | 'sets' | 'body'>('all');
   const measured = useLiveQuery(() => db.body.count(), []) ?? 0;
   return (
     <div>
       <Head title="Progress" />
-      <Seg label="View" value={tab} onChange={setTab} options={[{ v: 'ex', t: 'Exercises' }, { v: 'sets', t: 'Weekly sets' }, ...(measured ? [{ v: 'body' as const, t: 'Body' }] : [])]} />
-      {tab === 'ex' ? <Exercises sessions={sessions} /> : tab === 'sets' ? <Sets sessions={sessions} /> : <BodyCharts />}
+      <Seg label="View" value={tab} onChange={setTab} options={[{ v: 'all', t: 'Overview' }, { v: 'ex', t: 'Exercises' }, { v: 'sets', t: 'Weekly sets' }, ...(measured ? [{ v: 'body' as const, t: 'Body' }] : [])]} />
+      {tab === 'all' ? <Overview sessions={sessions} /> : tab === 'ex' ? <Exercises sessions={sessions} /> : tab === 'sets' ? <Sets sessions={sessions} /> : <BodyCharts />}
     </div>
   );
 }

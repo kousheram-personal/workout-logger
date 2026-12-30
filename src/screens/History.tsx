@@ -7,6 +7,7 @@ import { workingWeights } from '../logic/progression';
 import { createSession } from '../logic/session';
 import { volume, workingSets } from '../logic/stats';
 import { fmtDayYear, fmtDuration, fromLocalInput, hm, toLocalInput } from '../logic/dates';
+import { Calendar } from './Calendar';
 import { Head, Icon, Num, Seg, Sheet, go, toast } from '../ui';
 
 export function History({ sessions, settings, events }: Ctx) {
@@ -20,7 +21,8 @@ export function History({ sessions, settings, events }: Ctx) {
   return (
     <div>
       <Head title="History"><button className="btn small" onClick={() => setAdding(true)}><Icon n="plus" />Past session</button></Head>
-      {list.length === 0 && <p className="empty">Finished workouts appear here. You can also add a past session, or import a CSV under More.</p>}
+      <Calendar sessions={sessions} />
+      {list.length === 0 && <p className="empty">Finished workouts appear here. You can also add a past session, or import a CSV under More, the button at the top right of Today.</p>}
       <ul className="sessions">
         {list.slice(0, limit).map((s) => {
           const sets = workingSets(s);

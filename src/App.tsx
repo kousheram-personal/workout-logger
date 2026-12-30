@@ -4,9 +4,8 @@ import { db, setRest, useRest, useSessions, useSettings, useWeightEvents, type R
 import type { Session, Settings, WeightEvent } from './types';
 import { fmtClock } from './logic/dates';
 import { Icon, Overlays, go, useRoute } from './ui';
-import { LOOKS, LookPills } from './looks';
-import { Scene } from './Scene';
 import { Today } from './screens/Today';
+import { Train } from './screens/Train';
 import { SessionScreen } from './screens/Workout';
 import { Summary } from './screens/Summary';
 import { Intervals } from './screens/Intervals';
@@ -24,11 +23,11 @@ export interface Ctx {
 }
 
 const TABS = [
-  ['today', 'Today', 'today'],
-  ['history', 'History', 'history'],
+  ['today', 'Today', 'home'],
+  ['history', 'History', 'calendar'],
+  ['train', 'Train', 'play'],
   ['progress', 'Progress', 'progress'],
   ['body', 'Body', 'body'],
-  ['more', 'More', 'more'],
 ] as const;
 
 export function App() {
@@ -37,11 +36,6 @@ export function App() {
   const events = useWeightEvents();
   const [page, id] = useRoute();
 
-  const look = settings?.look ?? 'glass';
-  useEffect(() => {
-    document.documentElement.dataset.look = look;
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', LOOKS.find((l) => l.v === look)!.bar);
-  }, [look]);
   useEffect(() => {
     // Braces matter: newer browsers return a promise from scrollTo, which React would treat as a cleanup.
     window.scrollTo(0, 0);
@@ -53,8 +47,8 @@ export function App() {
   if (!sessions || !settings || !events) return null;
   const ctx: Ctx = { sessions, settings, events };
   // The interval timer exists only on Upper, and only while the blood pressure switch is on.
-  const view = page === 'intervals' && !(active?.workoutId === 'upper' && settings.intervalsAllowed) ? 'workout' : page;
-  const focus = ['workout', 'session', 'summary', 'intervals'].includes(view);
+  const view = (page === 'intervals' && !(active?.workoutId === 'upper' && settings.intervalsAllowed)) || (page === 'train' && active) ? 'workout' : page;
+  const focus = ['workout', 'session', 'summary', 'intervals', 'train'].includes(view);
 
   const screen = () => {
     switch (view) {
@@ -70,6 +64,7 @@ export function App() {
       }
       case 'intervals':
         return active ? <Intervals s={active} {...ctx} /> : <Today {...ctx} />;
+      case 'train': return <Train picked={id} {...ctx} />;
       case 'history': return <History {...ctx} />;
       case 'progress': return <Progress {...ctx} />;
       case 'body': return <Body {...ctx} />;
@@ -81,21 +76,19 @@ export function App() {
       default: return <Today {...ctx} />;
     }
   };
-  const tab = TABS.some((t) => t[0] === page) ? page : ['mobility', 'export', 'settings', 'about'].includes(page) ? 'more' : 'today';
+  const tab = TABS.some((t) => t[0] === page) ? page : 'today';
 
   return (
     <>
-      <Scene />
       <main data-page={view}>
-        <LookPills look={look} />
-        <div className="screen" key={`${view}/${id ?? ''}`}>{screen()}</div>
+        <div className="screen" key={view === 'train' ? view : `${view}/${id ?? ''}`}>{screen()}</div>
       </main>
       <div className="dock">
         {active && view !== 'intervals' && <RestBar settings={settings} />}
         {!focus && (
           <nav aria-label="Main">
             {TABS.map(([r, t, i]) => (
-              <button key={r} aria-current={tab === r ? 'page' : undefined} onClick={() => go(r)}><Icon n={i} />{t}</button>
+              <button key={r} className={r === 'train' ? 'go' : ''} aria-label={t} aria-current={tab === r ? 'page' : undefined} onClick={() => go(r)}><Icon n={i} /></button>
             ))}
           </nav>
         )}
@@ -104,6 +97,8 @@ export function App() {
     </>
   );
 }
+
+const TICKS = Array.from({ length: 36 }, (_, i) => i);
 
 function RestBar({ settings }: { settings: Settings }) {
   const rest = useRest();
@@ -133,7 +128,7 @@ function RestRunning({ rest, settings }: { rest: Rest; settings: Settings }) {
     });
   return (
     <section className={over ? 'rest over' : 'rest'} aria-label="Rest timer">
-      <div className="rest-fill" style={{ transform: `scaleX(${over ? 1 : Math.min(1, left / rest.total)})` }} />
+      <div className="rest-ticks" aria-hidden="true">{TICKS.map((i) => <i key={i} className={over || i < (left / rest.total) * TICKS.length ? 'on' : ''} />)}</div>
       <div className="rest-time"><b data-testid="rest-left">{over ? 'Go' : fmtClock(left)}</b><small>{over ? `Rest ended ${fmtClock(-left)} ago` : rest.label}</small></div>
       <button onClick={() => add(-15)} aria-label="15 seconds less">-15</button>
       <button onClick={() => add(15)} aria-label="15 seconds more">+15</button>

@@ -51,9 +51,11 @@ async function finish(page: Page) {
 
 test('11. a refresh in the middle of a workout loses nothing', async ({ page }) => {
   await open(page, '2027-01-04T07:18:00');
-  await page.getByRole('button', { name: 'Choose another' }).click();
-  await shot(page, '02-choose', false);
-  await page.locator('.pick[data-day=push]').click();
+  await page.getByRole('button', { name: 'Train', exact: true }).click();
+  await page.getByRole('group', { name: 'Workout' }).getByRole('button', { name: 'Push' }).click();
+  await expect(page.getByRole('img', { name: 'Muscles: Chest, Shoulders, Triceps' })).toBeVisible();
+  await shot(page, '02-choose');
+  await page.getByRole('button', { name: 'Start workout' }).click();
   await expect(page.getByRole('heading', { name: 'Bench press' })).toBeVisible();
   await shot(page, '03-workout-start');
   const bench = page.locator('.ex').first();
@@ -107,13 +109,19 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   await expect(page.getByRole('img', { name: 'Muscles: Back, Chest, Shoulders, Biceps, Triceps' })).toBeVisible();
   await expect(page.getByText('You moved 3,510 kg')).toBeVisible();
   await expect(page.getByText('Workout 1 of 5 this week')).toBeVisible();
+  await expect(page.getByText('First workout')).toBeVisible();
+  await expect(page.getByText('1 tonne lifted')).toBeVisible();
+  // The drawings and medals work without a network too.
+  expect(await page.locator('.medals img').evaluateAll((l) => l.map((i) => (i as HTMLImageElement).naturalWidth > 0))).toEqual([true, true]);
   await page.waitForTimeout(1500);
   await expect(page.getByText('17.5 → 20 kg')).toBeVisible();
   await expect(page.getByText('45 → 40 kg')).toBeVisible();
   await shot(page, '07-summary');
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('heading', { name: 'Lower' })).toBeVisible();
+  await expect(page.getByRole('img', { name: '1 of 5 workouts done this week' })).toBeVisible();
   await to(page, 'progress');
+  await page.getByRole('button', { name: 'Exercises' }).click();
   await page.getByLabel('Exercise').selectOption('Pull Up (Assisted)');
   await expect(page.getByText('Assistance (less is better)')).toBeVisible();
   await expect(page.getByText('Volume')).toHaveCount(0);
@@ -223,12 +231,21 @@ test('history, progress, body, mobility, import and backup', async ({ page }) =>
   await logAll(page, '10');
   await shot(page, '15-edit-session');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByText('1 day trained in January')).toBeVisible();
   await shot(page, '16-history');
+  await page.getByRole('button', { name: 'Month before' }).click();
+  await expect(page.getByText('3 days trained in December')).toBeVisible();
+  await page.getByRole('button', { name: '21 December: Old push' }).click();
+  await expect(page.getByRole('heading', { name: 'Old push' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: /^Delete Push/ }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('button', { name: /^Delete Push/ })).toBeVisible();
 
   await to(page, 'progress');
+  await expect(page.getByRole('img', { name: 'Trained on 4 days in the last 12 weeks' })).toBeVisible();
+  await shot(page, '17a-overview');
+  await page.getByRole('button', { name: 'Exercises' }).click();
   await expect(page.getByText('Top working weight')).toBeVisible();
   await shot(page, '17-progress');
   await page.getByRole('button', { name: 'Weekly sets' }).click();
@@ -251,6 +268,7 @@ test('history, progress, body, mobility, import and backup', async ({ page }) =>
   await to(page, 'more');
   await shot(page, '22-more');
   await to(page, 'about');
+  await expect(page.getByText('Based on GymMane by InlitX')).toBeVisible();
   await shot(page, '23-about');
   await to(page, 'export');
   await shot(page, '24-export');
@@ -279,7 +297,6 @@ test('history, progress, body, mobility, import and backup', async ({ page }) =>
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   await expect(page.getByRole('button', { name: /Machine row.*55 kg/ })).toBeVisible();
 
-  await expect(page.locator('html')).toHaveAttribute('data-look', 'glass');
 });
 
 test('fits 360 px and a desktop', async ({ page }) => {
@@ -287,7 +304,7 @@ test('fits 360 px and a desktop', async ({ page }) => {
   await expect(page.getByText('Rest day')).toBeVisible();
   for (const [w, h] of [[360, 740], [1280, 800]]) {
     await page.setViewportSize({ width: w, height: h });
-    for (const r of ['today', 'history', 'progress', 'body', 'mobility', 'export', 'settings', 'about']) {
+    for (const r of ['today', 'train', 'history', 'progress', 'body', 'more', 'mobility', 'export', 'settings', 'about']) {
       await to(page, r);
       await page.waitForTimeout(50);
       await fits(page);
@@ -296,8 +313,9 @@ test('fits 360 px and a desktop', async ({ page }) => {
   await to(page, 'today');
   await shot(page, '29-desktop-rest-day', false);
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.getByRole('button', { name: 'Choose another' }).click();
-  await page.locator('.pick[data-day=upper]').click();
+  await page.getByRole('button', { name: 'Train anyway' }).click();
+  await page.getByRole('group', { name: 'Workout' }).getByRole('button', { name: 'Upper' }).click();
+  await page.getByRole('button', { name: 'Start workout' }).click();
   await expect(page.locator('.set').first()).toBeVisible(); await shot(page, '30-workout-360');
 });
 
@@ -331,7 +349,7 @@ test('Today: optional Saturday, review and export reminders', async ({ page }) =
   await seed(page, WEEK);
   await expect(page.getByText('Optional: slow jog and stretching, or rest')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start workout' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Choose another' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Train anyway' })).toBeVisible();
   await expect(page.getByText('You have not exported yet')).toHaveCount(0);
   await shot(page, '31-optional-saturday');
   await page.clock.setSystemTime(new Date('2027-01-23T09:00:00'));
@@ -404,38 +422,27 @@ test('the blood pressure switch controls the interval timer', async ({ page }) =
   await expect(page.getByText('Stop and get medical help for chest pain, fainting or unusual breathlessness. This app is a log, not medical advice.')).toBeVisible();
 });
 
-for (const look of ['Glass', 'Calm', 'Editorial', 'Night', 'Kinetic']) {
-  test(`look: ${look}`, async ({ page }) => {
-    await open(page, '2027-01-11T09:00:00');
-    await seed(page, WEEK);
-    await page.getByRole('button', { name: look, exact: true }).click();
-    const key = look.toLowerCase();
-    await expect(page.locator('html')).toHaveAttribute('data-look', key);
-    expect(await page.locator('.card').first().evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('blur');
-    await page.waitForTimeout(900);
-    await shot(page, `look-${key}-1`, false);
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-look', key);
-    await page.getByRole('button', { name: 'Start workout' }).click();
-    const sets = page.getByTestId('work-set');
-    await expect(sets.first()).toBeVisible();
-    for (let i = 0; i < (await sets.count()); i++) {
-      await sets.nth(i).getByLabel(/, reps$/).fill('10');
-      await sets.nth(i).locator('.tick').click();
-      await expect(sets.nth(i)).toHaveClass(/done/);
-      if (i === 1) {
-        await page.locator('.ex').first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 70));
-        await shot(page, `look-${key}-2`, false);
-      }
-    }
-    await finish(page);
-    await page.getByRole('button', { name: 'Finish', exact: true }).last().click();
-    await expect(page.getByRole('heading', { name: 'Push done' })).toBeVisible();
-    await page.waitForTimeout(2200);
-    await shot(page, `look-${key}-3`, false);
-    await to(page, 'body');
-    await expect(page.getByText('3 of 11 muscles covered')).toBeVisible();
-    await page.waitForTimeout(1600);
-    await shot(page, `look-${key}-4`, false);
-  });
-}
+test('drawings move only while on screen, and there is one for every exercise', async ({ page }) => {
+  await open(page, '2027-01-11T09:00:00');
+  await seed(page, WEEK);
+  await page.waitForTimeout(500);
+  await shot(page, 'a-today', false);
+  for (const k of ['Push', 'Pull', 'Legs', 'Upper', 'Lower']) {
+    await to(page, `train/${k.toLowerCase()}`);
+    await expect(page.getByRole('button', { name: k, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const n = await page.locator('.thumbs li').count();
+    await expect(page.locator('.thumb img')).toHaveCount(n);
+    await expect.poll(() => page.locator('.thumb img').evaluateAll((l) => l.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  }
+  await to(page, 'train/legs');
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  await expect(page.locator('.drawing')).toHaveCount(5);
+  expect(await page.locator('.drawing img').count()).toBeLessThan(4);
+  const sets = page.getByTestId('work-set');
+  for (const i of [0, 1]) { await sets.nth(i).getByLabel(/, reps$/).fill('10'); await sets.nth(i).locator('.tick').click(); await expect(sets.nth(i)).toHaveClass(/done/); }
+  await page.locator('.ex').first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 80));
+  await expect.poll(() => page.locator('.drawing img').first().evaluate((i) => (i as HTMLImageElement).naturalWidth > 0)).toBe(true);
+  await shot(page, 'a-workout', false);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator('.drawing').first().locator('img')).toHaveCount(0);
+});
