@@ -80,56 +80,6 @@ export function reviewDue(now: number, planStart: string, dismissed: number[]): 
   return null;
 }
 
-export interface CardioPlan {
-  kind: 'jog' | 'walk' | 'intervals';
-  title: string;
-  detail: string;
-  type: CardioType;
-  note?: string;
-  rounds?: number;
-}
-
-export const SLOW_JOG_NOTE = 'Slow jog until your home blood pressure average is known and below 135/85.';
-
-export function cardioFor(workout: WorkoutKey, week: number, intervalsAllowed: boolean): CardioPlan {
-  const jog: CardioPlan = { kind: 'jog', title: 'Slow jog', detail: '30 min, heart rate up to 135', type: 'treadmill' };
-  const walk = (title: string): CardioPlan => ({ kind: 'walk', title, detail: '30 min', type: 'walking' });
-  switch (workout) {
-    case 'push':
-      return jog;
-    case 'pull':
-      return week <= 1 ? walk('Flat walk') : jog;
-    case 'legs':
-    case 'lower':
-      return walk('Flat brisk walk');
-    case 'upper': {
-      if (!intervalsAllowed) return { ...jog, note: SLOW_JOG_NOTE };
-      const rounds = week <= 1 ? 3 : 4;
-      return {
-        kind: 'intervals',
-        title: 'Intervals on bike or cross-trainer',
-        detail: `30 min, ${rounds} rounds. Hard parts at heart rate 155-165`,
-        type: 'cycling',
-        rounds,
-      };
-    }
-  }
-}
-
-export interface Phase {
-  name: 'Easy' | 'Hard';
-  round: number | null;
-  start: number;
-  end: number;
-}
-
-export function intervalPhases(rounds: number): Phase[] {
-  const out: Phase[] = [{ name: 'Easy', round: null, start: 0, end: 300 }];
-  let t = 300;
-  for (let r = 1; r <= rounds; r++) {
-    out.push({ name: 'Hard', round: r, start: t, end: t + 180 }, { name: 'Easy', round: r, start: t + 180, end: t + 360 });
-    t += 360;
-  }
-  if (t < 1800) out.push({ name: 'Easy', round: null, start: t, end: 1800 });
-  return out;
-}
+/** Not shown in the app: only the exercise title used for cardio in the CSV file. */
+export const cardioType = (workout: WorkoutKey, week: number): CardioType =>
+  workout === 'legs' || workout === 'lower' || (workout === 'pull' && week <= 1) ? 'walking' : 'treadmill';

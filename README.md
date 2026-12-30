@@ -40,4 +40,4 @@ Working weights are not stored. They are recalculated from the starting weights,
 
 ## Licence and credits
 
-Based on GymMane by InlitX. This app is under the GNU General Public License version 3 (`LICENSE`). The exercise drawings are under CC BY-SA 4.0. See `CREDITS.md`.
+Based on GymMane by InlitX. This app is under the GNU General Public License version 3 (`LICENSE`). See `CREDITS.md`.

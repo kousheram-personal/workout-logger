@@ -29,7 +29,8 @@ export function startingWeights(): WeightState {
 const countable = (e: Entry) => e.sets.filter((s) => !s.floor && (s.type === 'normal' || s.type === 'failure'));
 
 export function reachedTop(slot: Slot, entry: Entry, working: number | null): boolean {
-  const need = slot.sets - (slot.floorSet ? 1 : 0);
+  // Each session keeps its own number of planned sets, so a later change of the plan does not change old results.
+  const need = (entry.target?.sets ?? slot.sets) - (slot.floorSet ? 1 : 0);
   // The first sets of the slot are the planned ones: an extra set cannot stand in for one left unticked.
   const sets = countable(entry).slice(0, need);
   if (sets.length < need) return false;
@@ -83,30 +84,16 @@ export function lighter(w: number): number {
   return Math.max(0, target < w ? target : w - 2.5);
 }
 
-export interface Suggestion {
-  kind: 'less' | 'more';
-  weight: number;
-}
-
-/** Suggestion for the sets still to do, from the last working set ticked. */
-export function suggest(e: Entry): Suggestion | null {
+/** A lighter weight for the sets still to do, when the last working set ticked was below the rep range. */
+export function suggest(e: Entry): number | null {
   if (!e.target || e.skipped) return null;
   const work = countable(e);
   const i = work.findIndex((s) => !s.done);
   if (i < 1) return null;
   const last = work[i - 1];
-  const next = work[i];
-  if (last.weight === null || last.reps === null) return null;
-  const nextW = next.weight ?? last.weight;
-  if (last.reps < e.target.repMin) {
-    const weight = e.assisted ? last.weight + 5 : lighter(last.weight);
-    const already = e.assisted ? nextW >= weight : nextW <= weight;
-    return already || weight <= 0 ? null : { kind: 'less', weight };
-  }
-  if ((last.left ?? 0) >= 4 && e.target.step !== 0) {
-    const weight = Math.max(0, last.weight + e.target.step);
-    const already = e.assisted ? nextW <= weight : nextW >= weight;
-    return already ? null : { kind: 'more', weight };
-  }
-  return null;
+  if (last.weight === null || last.reps === null || last.reps >= e.target.repMin) return null;
+  const nextW = work[i].weight ?? last.weight;
+  const weight = e.assisted ? last.weight + 5 : lighter(last.weight);
+  const already = e.assisted ? nextW >= weight : nextW <= weight;
+  return already || weight <= 0 ? null : weight;
 }

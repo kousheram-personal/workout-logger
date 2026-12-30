@@ -8,7 +8,6 @@ import { Today } from './screens/Today';
 import { Train } from './screens/Train';
 import { SessionScreen } from './screens/Workout';
 import { Summary } from './screens/Summary';
-import { Intervals } from './screens/Intervals';
 import { History } from './screens/History';
 import { Progress } from './screens/Progress';
 import { Body } from './screens/Body';
@@ -42,13 +41,12 @@ export function App() {
   }, [page, id]);
 
   const active = sessions?.find((s) => s.status === 'active');
-  useWakeLock(!!settings?.keepAwake && !!active && ['workout', 'intervals'].includes(page));
+  useWakeLock(!!settings?.keepAwake && !!active && page === 'workout');
 
   if (!sessions || !settings || !events) return null;
   const ctx: Ctx = { sessions, settings, events };
-  // The interval timer exists only on Upper, and only while the blood pressure switch is on.
-  const view = (page === 'intervals' && !(active?.workoutId === 'upper' && settings.intervalsAllowed)) || (page === 'train' && active) ? 'workout' : page;
-  const focus = ['workout', 'session', 'summary', 'intervals', 'train'].includes(view);
+  const view = page === 'train' && active ? 'workout' : page;
+  const focus = ['workout', 'session', 'summary', 'train'].includes(view);
 
   const screen = () => {
     switch (view) {
@@ -62,8 +60,6 @@ export function App() {
         const s = sessions.find((x) => x.id === id);
         return s ? <Summary s={s} {...ctx} /> : <Today {...ctx} />;
       }
-      case 'intervals':
-        return active ? <Intervals s={active} {...ctx} /> : <Today {...ctx} />;
       case 'train': return <Train picked={id} {...ctx} />;
       case 'history': return <History {...ctx} />;
       case 'progress': return <Progress {...ctx} />;
@@ -84,7 +80,7 @@ export function App() {
         <div className="screen" key={view === 'train' ? view : `${view}/${id ?? ''}`}>{screen()}</div>
       </main>
       <div className="dock">
-        {active && view !== 'intervals' && <RestBar settings={settings} />}
+        {active && <RestBar settings={settings} />}
         {!focus && (
           <nav aria-label="Main">
             {TABS.map(([r, t, i]) => (

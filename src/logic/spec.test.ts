@@ -1,9 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { BodyEntry, MobilityDay, Session, WorkoutKey } from '../types';
-import { ALL_SLOTS, PLAN, SLOW_JOG_NOTE, cardioFor, nextWorkout, week1Of, weightKey } from './plan';
+import { ALL_SLOTS, PLAN, nextWorkout, week1Of, weightKey } from './plan';
 import { applySession, startingWeights, suggest, workingWeights } from './progression';
-import { createSession, lastTime, newSet, previousFor, swapEntry, units } from './session';
+import { createSession, defaultReps, describeSets, newSet, previousFor, swapEntry, units } from './session';
 import { parseWorkoutCsv, splitNew, workoutCsv } from './csv';
 import { ymd } from './dates';
 import { heat, medalsOf, monthDays } from './stats';
@@ -56,7 +55,7 @@ describe('section 4', () => {
     const s = createSession('push', at('2027-01-04'), startingWeights());
     const bench = work(s, 'push-bench');
     Object.assign(bench[0], { reps: 4, done: true });
-    expect(suggest(entry(s, 'push-bench'))).toEqual({ kind: 'less', weight: 42.5 });
+    expect(suggest(entry(s, 'push-bench'))).toBe(42.5);
     expect(bench.map((x) => x.weight)).toEqual([45, 45, 45]);
     bench[1].weight = bench[2].weight = 42.5;
     expect(suggest(entry(s, 'push-bench'))).toBeNull();
@@ -77,22 +76,29 @@ describe('section 4', () => {
 it('a weight typed for a body-weight exercise is exported, and shown as last time', () => {
   const s = fresh('push', '2027-01-04');
   fill(s, 'push-pushup', 9);
-  expect(lastTime(previousFor({ slotId: 'push-pushup', hevy: 'Push Up' }, [s], at('2027-01-11')))).toEqual({ weight: 'No weight', reps: '9, 9, 9 reps' });
+  const last = () => describeSets(previousFor({ slotId: 'push-pushup', hevy: 'Push Up' }, [s], at('2027-01-11'))!.work);
+  expect(last()).toBe('9, 9, 9');
   work(s, 'push-pushup').forEach((x) => (x.weight = 5));
   expect(workoutCsv([s])).toContain('"set 1 floor; set 2 band; set 3 band",0,"normal",5,9');
-  expect(lastTime(previousFor({ slotId: 'push-pushup', hevy: 'Push Up' }, [s], at('2027-01-11')))!.weight).toBe('5 kg');
-  expect(lastTime(null)).toBeNull();
+  expect(last()).toBe('5 x 9, 9, 9');
 });
 
-it('section 5: the whole cardio table', () => {
-  const row = (week: number, on: boolean) => PLAN.rotation.map((k) => cardioFor(k, week, on).title);
-  expect(row(1, false)).toEqual(['Slow jog', 'Flat walk', 'Flat brisk walk', 'Slow jog', 'Flat brisk walk']);
-  expect(row(2, false)).toEqual(['Slow jog', 'Slow jog', 'Flat brisk walk', 'Slow jog', 'Flat brisk walk']);
-  expect(row(2, true)[3]).toBe('Intervals on bike or cross-trainer');
-  expect(cardioFor('push', 1, false).detail).toBe('30 min, heart rate up to 135');
-  expect(cardioFor('upper', 2, true).detail).toContain('155-165');
-  expect(SLOW_JOG_NOTE).toBe('Slow jog until your home blood pressure average is known and below 135/85.');
-  for (const k of PLAN.rotation) expect(cardioFor(k, 2, true).detail).toContain('30 min');
+it('every exercise has three working sets with its weight and the lowest reps of its range', () => {
+  for (const k of PLAN.rotation) for (const e of fresh(k, '2027-01-05').entries) {
+    const slot = PLAN.workouts[k].slots.find((x) => x.id === e.slotId)!;
+    const reps = slot.floorSet ? [3, slot.repMin, slot.repMin] : [slot.repMin, slot.repMin, slot.repMin];
+    expect(e.sets.map((x) => [x.type, x.weight, x.reps, x.done]), slot.id).toEqual(reps.map((r) => ['normal', slot.start, r, false]));
+  }
+  expect(defaultReps({}), 'no range').toBe(10);
+});
+
+it('old sessions keep the result they had with their own number of sets', () => {
+  const s = fresh('upper', '2027-01-05');
+  const e = entry(s, 'upper-hammer');
+  e.target!.sets = 2;
+  e.sets.pop();
+  fill(s, 'upper-hammer', 12);
+  expect(workingWeights([], [s]).hammer.weight).toBe(12.5);
 });
 
 describe('section 6, workout CSV', () => {
@@ -125,7 +131,7 @@ describe('section 6, workout CSV', () => {
       expect(csv).toContain(`"${title}",,"max HR 140",0,"normal",,,2.5,1800,`);
       const [back] = parseWorkoutCsv(csv);
       expect(back.cardio).toEqual(s.cardio);
-      expect(back.entries[0].sets.map((x) => x.type)).toEqual(['normal', 'dropset', 'failure', 'normal']);
+      expect(back.entries[0].sets.map((x) => x.type)).toEqual(['normal', 'dropset', 'failure']);
       expect(back.entries[0].assisted).toBe(true);
     }
   });
@@ -210,13 +216,4 @@ it('calendar, consistency grid and medals', () => {
   const grid = heat([s], at('2027-01-04'), 12);
   expect(grid).toHaveLength(12);
   expect(grid.flat().filter((d) => d.level)).toEqual([{ at: +new Date(2027, 0, 4), level: 4 }]);
-});
-
-it('there is a drawing for every exercise in the plan', () => {
-  const art = readFileSync('src/art.tsx', 'utf8');
-  for (const x of ALL_SLOTS) {
-    const file = art.match(new RegExp(`'${x.hevy.replace(/[()]/g, '\\$&')}': '([a-z-]+)'`))?.[1];
-    expect(file, x.hevy).toBeTruthy();
-    expect(existsSync(`public/art/${file}.svg`) && existsSync(`public/art/${file}.webp`)).toBe(true);
-  }
 });

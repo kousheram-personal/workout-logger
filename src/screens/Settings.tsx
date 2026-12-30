@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Ctx } from '../App';
 import { eraseAll, makeBackup, parseBackup, restoreBackup, type Backup } from '../backup';
-import { db, saveSettings, setIntervalsAllowed } from '../db';
+import { db, saveSettings } from '../db';
 import { beep, buzz, shareOrSave, unlockAudio, wakeLockSupported } from '../device';
 import { ALL_SLOTS, PLAN, weightKey } from '../logic/plan';
 import { workingWeights } from '../logic/progression';
@@ -32,7 +32,7 @@ export function About() {
       <p>Everything stays in this browser on this device. Nothing is sent anywhere. Save a backup now and then, because clearing the browser's data also clears this log.</p>
       <h2>Credits</h2>
       <p>Based on GymMane by InlitX (github.com/InlitX/GymMane). The look, body map, medals and runner come from GymMane, changed for this app in December 2026.</p>
-      <p>Exercise drawings: Workout Guide by Bryl Lim, based on Everkinetic, under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). Font: Nunito, under the SIL Open Font License.</p>
+      <p>Font: Nunito, under the SIL Open Font License.</p>
       <p>This app is free software under the GNU General Public License, version 3, and comes with no warranty. Source code and licence: github.com/kousheram-personal/workout-logger.</p>
     </div>
   );
@@ -49,10 +49,6 @@ export function SettingsScreen({ sessions, settings, events }: Ctx) {
   return (
     <div>
       <Head title="Settings" back="more" />
-      <section className="card">
-        <h2>Cardio</h2>
-        <Switch label="Intervals allowed" hint="Upper day. While off, it shows a slow jog. The app never turns this on by itself." on={settings.intervalsAllowed} onChange={setIntervalsAllowed} />
-      </section>
       <section className="card">
         <h2>Timer</h2>
         <Switch label="Sound" on={settings.sound} onChange={(sound) => { void saveSettings({ sound }); if (sound) { unlockAudio(); setTimeout(() => beep(1), 150); } }} />

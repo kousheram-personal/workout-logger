@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { BodyEntry, MobilityDay, Session, Settings, WeightEvent } from './types';
-import { PLAN, cardioFor, planWeek } from './logic/plan';
+import { PLAN } from './logic/plan';
 
 export interface Rest {
   end: number;
@@ -9,14 +9,7 @@ export interface Rest {
   label: string;
   alerted: boolean;
 }
-export interface IntervalRun {
-  sessionId: string;
-  rounds: number;
-  /** Moves forward when resuming, so elapsed = now - start. */
-  start: number;
-  pausedAt: number | null;
-}
-type Kv = { key: 'settings'; value: Settings } | { key: 'rest'; value: Rest } | { key: 'interval'; value: IntervalRun };
+type Kv = { key: 'settings'; value: Settings } | { key: 'rest'; value: Rest };
 
 class AppDb extends Dexie {
   sessions!: Table<Session, string>;
@@ -33,7 +26,7 @@ class AppDb extends Dexie {
 export const db = new AppDb();
 
 export const DEFAULTS: Settings = {
-  sound: true, vibration: true, keepAwake: false, planStart: PLAN.startDate, intervalsAllowed: false,
+  sound: true, vibration: true, keepAwake: false, planStart: PLAN.startDate,
   lastExportAt: null, workoutsExportedTo: 0, bodyExportedTo: 0, dismissedReviews: [],
 };
 
@@ -58,25 +51,12 @@ export const mutate = <T>(id: string, fn: (s: Session) => T): Promise<T | undefi
     return out;
   });
 
-/** The blood pressure switch. A running Upper workout follows it, so its cardio is not exported as the wrong type. */
-export async function setIntervalsAllowed(on: boolean) {
-  await saveSettings({ intervalsAllowed: on });
-  const { planStart } = await getSettings();
-  const s = await db.sessions.where('status').equals('active').first();
-  if (s?.workoutId !== 'upper') return;
-  await mutate(s.id, (x) => {
-    if (x.cardio && !x.cardio.done) x.cardio.type = cardioFor('upper', planWeek(x.start, planStart).week, on).type;
-  });
-}
-
 export const setRest = (r: Rest | null) => (r ? db.kv.put({ key: 'rest', value: r }) : db.kv.delete('rest'));
-export const setIntervalRun = (r: IntervalRun | null) => (r ? db.kv.put({ key: 'interval', value: r }) : db.kv.delete('interval'));
 
 export const useSettings = () => useLiveQuery(getSettings, []);
 export const useSessions = () => useLiveQuery(() => db.sessions.toArray(), []);
 export const useWeightEvents = () => useLiveQuery(() => db.weightEvents.toArray(), []);
 export const useRest = () => useLiveQuery(async () => ((await db.kv.get('rest'))?.value as Rest | undefined) ?? null, []);
-export const useIntervalRun = () => useLiveQuery(async () => ((await db.kv.get('interval'))?.value as IntervalRun | undefined) ?? null, []);
 
 export async function toggleMobility(date: string, key: string) {
   await db.transaction('rw', db.mobility, async () => {

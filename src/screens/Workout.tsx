@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { Ctx } from '../App';
-import type { CardioType, Entry, Session, SetRow, SetType, Variant } from '../types';
-import { db, mutate, saveSettings, setIntervalRun, setRest, toggleMobility } from '../db';
+import type { Entry, Session, SetRow, SetType, Variant } from '../types';
+import { db, mutate, saveSettings, setRest, toggleMobility } from '../db';
 import { buzz, unlockAudio, useNow, wakeLockSupported } from '../device';
-import { ALL_SLOTS, PLAN, SLOT, cardioFor, isCompleted, planWeek, targetLeft } from '../logic/plan';
+import { ALL_SLOTS, SLOT, isCompleted, planWeek, targetLeft } from '../logic/plan';
 import { suggest } from '../logic/progression';
-import { describeSets, lastTime, moveUnit, newSet, num, previousFor, setOrder, swapEntry, units, type Previous, type Unit } from '../logic/session';
+import { defaultReps, describeSets, moveUnit, newSet, num, previousFor, setOrder, swapEntry, units, type Previous, type Unit } from '../logic/session';
 import { fmtClock, fmtDayYear, fromLocalInput, toLocalInput, ymd } from '../logic/dates';
 import { Head, Icon, Note, Num, Seg, Sheet, Switch, ask, go, toast } from '../ui';
 import { MobilityList } from './Mobility';
-import { Drawing } from '../art';
 
-const LEFT = [0, 1, 2, 3, 4].map((v) => ({ v, t: v === 4 ? '4+' : String(v) }));
 const TYPES: { v: SetType; t: string }[] = [
   { v: 'normal', t: 'Normal' }, { v: 'warmup', t: 'Warm-up' }, { v: 'dropset', t: 'Dropset' }, { v: 'failure', t: 'Failure' },
 ];
@@ -35,7 +33,6 @@ export function SessionScreen({ s, sessions, settings }: { s: Session } & Ctx) {
     const now = Date.now();
     await mutate(s.id, (x) => { x.status = 'done'; x.end = now; x.savedAt = now; });
     await setRest(null);
-    await setIntervalRun(null);
     if (settings.vibration) buzz([60, 50, 60, 50, 200]);
     go(`summary/${s.id}`, true);
   };
@@ -43,7 +40,7 @@ export function SessionScreen({ s, sessions, settings }: { s: Session } & Ctx) {
     if (!(await ask({ title: live ? 'Discard this workout?' : 'Delete this session?', body: 'Everything logged in it is removed.', action: live ? 'Discard' : 'Delete', danger: true }))) return;
     const copy = await db.sessions.get(s.id);
     await db.sessions.delete(s.id);
-    if (live) { await setRest(null); await setIntervalRun(null); }
+    if (live) await setRest(null);
     go(live ? 'today' : 'history', true);
     toast(live ? 'Workout discarded' : 'Session deleted', async () => {
       // A workout started in the meantime stays the active one.
@@ -77,7 +74,7 @@ export function SessionScreen({ s, sessions, settings }: { s: Session } & Ctx) {
 
       {all.map((u, i) => <UnitCard key={u.entries.map((e) => e.id).join()} s={s} unit={u} index={i} count={all.length} live={live} sessions={sessions} />)}
 
-      <CardioBlock s={s} week={week} live={live} allowed={settings.intervalsAllowed} />
+      <CardioBlock s={s} />
 
       <section className="card">
         <h2>Workout note</h2>
@@ -143,7 +140,7 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
   const paired = unit.entries.length > 1;
   const separated = !paired && unit.entries[0].pair && s.separate.includes(unit.entries[0].pair) ? unit.entries[0].pair : null;
   const order = setOrder(unit);
-  // The next set to do comes after the last ticked one, so skipped warm-ups are passed over.
+  // The next set to do comes after the last ticked one, so skipped sets are passed over.
   const following = order.slice(order.findLastIndex((o) => o.set.done) + 1)[0] ?? order.find((o) => !o.set.done);
   const current = picked && order.some((o) => o.set.id === picked) ? picked : live ? following?.set.id : undefined;
 
@@ -158,31 +155,23 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
       if (r) fn(r, e);
     });
 
-  const tick = async (entry: Entry, set: SetRow, before: SetRow | undefined) => {
+  const tick = async (entry: Entry, set: SetRow) => {
     unlockAudio();
     (document.activeElement as HTMLElement | null)?.blur();
-    let missing = false;
     let ticked = false;
-    await editSet(entry.id, set.id, (r) => {
+    await editSet(entry.id, set.id, (r, e) => {
       if (r.done) {
         r.done = false;
         if (live) delete r.doneAt; // when editing, keep the time so the export order stays
         return;
       }
-      r.reps ??= before?.reps ?? null;
-      if (r.reps === null && !r.secs) {
-        missing = true;
-        return;
-      }
+      if (!r.secs) r.reps ??= defaultReps(e, r);
+      // Exercises without a weight in the plan: type it once, the next sets take it over.
+      if (r.type !== 'warmup') e.sets.forEach((x) => { if (!x.done && x.type !== 'warmup') x.weight ??= r.weight; });
       r.done = true;
       if (live) r.doneAt = Date.now();
       ticked = true;
     });
-    if (missing) {
-      setPicked(set.id);
-      toast('Enter the reps first.');
-      return;
-    }
     setPicked(null);
     if (ticked && live) {
       const rest = entry.target?.rest ?? 90;
@@ -199,7 +188,7 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
   const addSet = (entry: Entry) =>
     edit(entry.id, (e) => {
       const last = e.sets.filter((x) => x.type !== 'warmup').at(-1);
-      e.sets.push(newSet({ weight: last?.weight ?? e.target?.weight ?? null, ...(last?.variant && { variant: last.variant === 'floor' ? ('band' as const) : last.variant }) }));
+      e.sets.push(newSet({ reps: defaultReps(e), weight: last?.weight ?? e.target?.weight ?? null, ...(last?.variant && { variant: last.variant === 'floor' ? ('band' as const) : last.variant }) }));
     });
 
   const menuEntry = unit.entries.find((e) => e.id === menu);
@@ -210,36 +199,35 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
     <section className={paired ? 'card ex paired' : 'card ex'}>
       {(paired || separated) && (
         <div className="card-head pairbar">
-          <b>{paired ? 'Alternate' : 'Separate'}</b>
+          <b>{paired ? 'Alternate A and B' : 'Separate'}</b>
           <button className="link" onClick={() => mutate(s.id, (x) => {
             const p = unit.entries[0].pair!;
             x.separate = paired ? [...x.separate, p] : x.separate.filter((y) => y !== p);
           })}>{paired ? 'Do separately' : 'Pair again'}</button>
         </div>
       )}
-      {unit.entries.map((e, i) => <EntryHead key={e.id} e={e} tag={paired ? 'ABCDEFGH'[i] : undefined} prev={prev[e.id]} onMenu={() => setMenu(e.id)} onNote={(v) => edit(e.id, (x) => { x.note = v; })}
-        onWeight={(v) => edit(e.id, (x) => { x.sets.forEach((r) => { if (!r.done && r.type !== 'warmup') r.weight = v; }); })} />)}
-
-      {order.length > 0 && (
-        <div className="set-grid set-labels" aria-hidden="true"><span>Set</span><span>Previous</span><span>kg</span><span>Reps</span><span>Left</span><span /></div>
-      )}
-      {order.map(({ entry, set }) => {
-        const isWarm = set.type === 'warmup';
-        const n = entry.sets.filter((x) => (x.type === 'warmup') === isWarm).findIndex((x) => x.id === set.id);
-        const before = prev[entry.id]?.[isWarm ? 'warm' : 'work'][n];
-        const tag = paired ? 'ABCDEFGH'[unit.entries.indexOf(entry)] : '';
+      {unit.entries.map((e, i) => {
+        const rows = order.filter((o) => o.entry === e);
         return (
-          <SetLine key={set.id} e={entry} r={set} n={n + 1} tag={tag} before={before} open={current === set.id}
-            onOpen={() => setPicked(set.id)} onMenu={() => setSetMenuFor({ entry: entry.id, set: set.id })}
-            onEdit={(fn) => editSet(entry.id, set.id, fn)} onTick={() => tick(entry, set, before)} />
+          <div key={e.id} className="ex-part">
+            <EntryHead e={e} tag={paired ? 'ABCDEFGH'[i] : undefined} onMenu={() => setMenu(e.id)} onNote={(v) => edit(e.id, (x) => { x.note = v; })} />
+            {rows.length > 0 && <div className="set-grid set-labels" aria-hidden="true"><span>Set</span><span>Previous</span><span>kg</span><span>Reps</span><span /></div>}
+            {rows.map(({ set }) => {
+              const isWarm = set.type === 'warmup';
+              const n = e.sets.filter((x) => (x.type === 'warmup') === isWarm).findIndex((x) => x.id === set.id);
+              return (
+                <SetLine key={set.id} e={e} r={set} n={n + 1} before={prev[e.id]?.[isWarm ? 'warm' : 'work'][n]} open={current === set.id}
+                  onOpen={() => setPicked(set.id)} onMenu={() => setSetMenuFor({ entry: e.id, set: set.id })}
+                  onEdit={(fn) => editSet(e.id, set.id, fn)} onTick={() => tick(e, set)} />
+              );
+            })}
+            {live && <Suggest e={e} onApply={(w) => edit(e.id, (x) => {
+              x.sets.forEach((r) => { if (!r.done && !r.floor && r.type !== 'warmup') r.weight = w; });
+            })} />}
+            {!e.skipped && <button className="btn small add-set" onClick={() => addSet(e)}><Icon n="plus" />Add set</button>}
+          </div>
         );
       })}
-      {live && unit.entries.map((e) => <Suggest key={e.id} e={e} onApply={(w) => edit(e.id, (x) => {
-        x.sets.forEach((r) => { if (!r.done && !r.floor && r.type !== 'warmup') r.weight = w; });
-      })} />)}
-      <div className="btn-row">
-        {unit.entries.filter((e) => !e.skipped).map((e) => <button key={e.id} className="btn small" onClick={() => addSet(e)}><Icon n="plus" />{paired ? `Set for ${'ABCDEFGH'[unit.entries.indexOf(e)]}` : 'Add set'}</button>)}
-      </div>
 
       {menuEntry && (
         <EntryMenu e={menuEntry} index={index} count={count} sessions={sessions} onClose={() => setMenu(null)}
@@ -267,11 +255,9 @@ function UnitCard({ s, unit, index, count, live, sessions }: { s: Session; unit:
   );
 }
 
-function EntryHead({ e, tag, prev, onMenu, onNote, onWeight }: { e: Entry; tag?: string; prev: Previous | null; onMenu: () => void; onNote: (v: string) => void; onWeight: (v: number | null) => void }) {
+function EntryHead({ e, tag, onMenu, onNote }: { e: Entry; tag?: string; onMenu: () => void; onNote: (v: string) => void }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const slot = e.slotId && !e.swapped ? SLOT[e.slotId] : undefined;
-  const t = e.target;
-  const last = lastTime(prev);
   return (
     <div className={e.skipped ? 'ex-head skipped' : 'ex-head'}>
       <div className="card-head">
@@ -280,68 +266,47 @@ function EntryHead({ e, tag, prev, onMenu, onNote, onWeight }: { e: Entry; tag?:
       </div>
       {e.skipped ? <p className="muted">Skipped</p> : (
         <>
-          <p className="chips"><span>{e.muscle}</span></p>
-          <Drawing hevy={e.hevy} name={e.name} />
-          <div className="boxes">
-            <div className="box">
-              <small>Today{e.assisted ? ', assistance' : ''}</small>
-              {t && t.weight !== null ? <b>{num(t.weight)} kg</b> : (
-                <label className="ask-kg"><Num label={`${e.name}, weight for all sets`} placeholder="Your" value={e.sets.find((x) => x.type !== 'warmup')?.weight ?? null} onChange={onWeight} /> kg</label>
-              )}
-              {t && <span>{t.sets} sets ({range(t.repMin, t.repMax)})</span>}
-            </div>
-            <div className="box last">
-              <small>Last time{prev?.imported ? ' (imported)' : ''}</small>
-              <b>{last ? last.weight : '-'}</b>
-              <span>{last ? last.reps : 'First time'}</span>
-            </div>
-          </div>
+          <p className="chips"><span>{e.muscle}</span>{e.target && <span>{range(e.target.repMin, e.target.repMax)} reps</span>}{e.assisted && <span>kg = assistance</span>}</p>
           {(slot?.best || slot?.note) && <p className="hint">{slot.best && <>Best {slot.best}. </>}{slot.note}</p>}
           {e.note || noteOpen
             ? <Note label={`Note for ${e.name}`} placeholder="Your note" value={e.note} onChange={onNote} />
-            : <button className="link left" onClick={() => setNoteOpen(true)}>Add note</button>}
+            : <button className="link start" onClick={() => setNoteOpen(true)}>Add note</button>}
         </>
       )}
     </div>
   );
 }
 
-function SetLine({ e, r, n, tag, before, open, onOpen, onMenu, onEdit, onTick }: {
-  e: Entry; r: SetRow; n: number; tag: string; before?: SetRow; open: boolean;
+function SetLine({ e, r, n, before, open, onOpen, onMenu, onEdit, onTick }: {
+  e: Entry; r: SetRow; n: number; before?: SetRow; open: boolean;
   onOpen: () => void; onMenu: () => void; onEdit: (fn: (r: SetRow, e: Entry) => void) => void; onTick: () => void;
 }) {
   const warm = r.type === 'warmup';
-  const kind = { normal: `${tag}${n}`, warmup: `${tag}W`, dropset: `${tag}D`, failure: `${tag}F` }[r.type];
+  const kind = { normal: `${n}`, warmup: 'W', dropset: 'D', failure: 'F' }[r.type];
   const name = `${e.name}, ${warm ? 'warm-up' : 'set'} ${n}`;
-  const goal = r.floor ? '(3-4)' : e.target ? `(${range(e.target.repMin, e.target.repMax)})` : '';
   return (
     <div className={['set', warm && 'warm', r.done && 'done', open && 'open'].filter(Boolean).join(' ')} data-testid={warm ? 'warmup-set' : 'work-set'}>
       <div className="set-grid">
         <button className="badge" aria-label={`${name}: type and delete`} onClick={onMenu}>{kind}{r.variant && <small>{r.variant === 'raised bar' ? 'bar' : r.variant}</small>}</button>
         <button className="prev" onClick={onOpen} aria-label={`Open ${name}`}>{before ? describeSets([before]) : warm ? <small>Warm-up</small> : '-'}</button>
         <Num label={`${name}, weight`} placeholder="kg" value={r.weight} onFocus={onOpen} onChange={(v) => onEdit((x) => { x.weight = v; })} />
-        <Num whole label={`${name}, reps`} value={r.reps} placeholder={before?.reps != null ? String(before.reps) : goal} onFocus={onOpen} onChange={(v) => onEdit((x) => { x.reps = v; })} />
-        <button className="left" onClick={onOpen} aria-label={`${name}, reps left`}>{r.left === null ? '-' : r.left >= 4 ? '4+' : num(r.left)}</button>
+        <Num whole label={`${name}, reps`} value={r.reps} placeholder={r.secs ? '' : String(defaultReps(e, r))} onFocus={onOpen} onChange={(v) => onEdit((x) => { x.reps = v; })} />
         <button className="tick" aria-pressed={r.done} aria-label={`${name} done`} onClick={onTick}><Icon n="check" /></button>
       </div>
-      {open && (r.variant || !warm) && (
-        <div className="set-open">
-          {r.variant && <Seg label="Push-up variant" value={r.variant} options={VARIANTS} onChange={(v) => onEdit((x) => { x.variant = v; })} />}
-          {!warm && <div className="left-pick"><span>Reps left</span><Seg label="Reps left" value={r.left} options={LEFT} onChange={(v) => onEdit((x) => { x.left = x.left === v ? null : v; })} /></div>}
-        </div>
+      {open && r.variant && (
+        <div className="set-open"><Seg label="Push-up variant" value={r.variant} options={VARIANTS} onChange={(v) => onEdit((x) => { x.variant = v; })} /></div>
       )}
     </div>
   );
 }
 
 function Suggest({ e, onApply }: { e: Entry; onApply: (w: number) => void }) {
-  const g = suggest(e);
-  if (!g) return null;
-  const what = `${num(g.weight)} kg${e.assisted ? ' assistance' : ''}`;
+  const w = suggest(e);
+  if (w === null) return null;
   return (
     <div className="suggest" role="status">
-      <span className="grow">{g.kind === 'less' ? `Below ${e.target!.repMin} reps.` : '4+ reps left.'} Try <b>{what}</b> from the next set.</span>
-      <button className="btn day small" onClick={() => onApply(g.weight)}>Apply</button>
+      <span className="grow">Below {e.target!.repMin} reps. Try <b>{num(w)} kg{e.assisted && ' assistance'}</b> from the next set.</span>
+      <button className="btn day small" onClick={() => onApply(w)}>Apply</button>
     </div>
   );
 }
@@ -376,26 +341,16 @@ function EntryMenu({ e, index, count, sessions, onClose, onMove, onSkip, onSwap 
   );
 }
 
-function CardioBlock({ s, week, live, allowed }: { s: Session; week: number; live: boolean; allowed: boolean }) {
+function CardioBlock({ s }: { s: Session }) {
   const c = s.cardio;
-  const plan = s.workoutId && PLAN.workouts[s.workoutId] ? cardioFor(s.workoutId, week, allowed) : null;
   if (!c) return null;
   const set = (patch: Partial<typeof c>) => mutate(s.id, (x) => { if (x.cardio) Object.assign(x.cardio, patch); });
   return (
     <section className={c.done ? 'card cardio done' : 'card cardio'}>
       <h2>Cardio</h2>
-      {live && plan && <p className="target"><b>{plan.title}</b><span>{plan.detail}</span></p>}
-      {live && plan?.note && <p className="hint">{plan.note}</p>}
-      {live && plan?.kind === 'intervals' && <button className="btn" onClick={() => { unlockAudio(); go('intervals'); }}>Open interval timer</button>}
-      <Seg label="Cardio type" value={c.type} options={CARDIO} onChange={(type) => set({ type })} />
-      <div className="fields">
-        <label>Minutes<Num label="Cardio minutes" value={c.minutes} onChange={(minutes) => set({ minutes })} /></label>
-        <label>Distance, km<Num label="Cardio distance in km" value={c.km} onChange={(km) => set({ km })} /></label>
-        <label>Average heart rate<Num whole label="Average heart rate" value={c.avgHr} onChange={(avgHr) => set({ avgHr })} /></label>
-        <label>Max heart rate<Num whole label="Max heart rate" value={c.maxHr} onChange={(maxHr) => set({ maxHr })} /></label>
-      </div>
-      <Note label="Cardio notes" value={c.notes} onChange={(notes) => set({ notes })} />
-      <button className={c.done ? 'btn ticked' : 'btn'} aria-pressed={c.done} onClick={() => set({ done: !c.done })}><Icon n="check" />{c.done ? 'Cardio done' : 'Tick cardio as done'}</button>
+      <Num label="Cardio minutes" value={c.minutes} onChange={(minutes) => set({ minutes })} />
+      <span>min</span>
+      <button className="tick" aria-pressed={c.done} aria-label="Cardio done" onClick={() => set({ done: !c.done })}><Icon n="check" /></button>
     </section>
   );
 }

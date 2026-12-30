@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Session, WorkoutKey } from '../types';
-import { SLOW_JOG_NOTE, cardioFor, dayKind, intervalPhases, nextWorkout, planWeek, reviewDue, targetLeft } from './plan';
+import { cardioType, dayKind, nextWorkout, planWeek, reviewDue, targetLeft } from './plan';
 import { applySession, lighter, startingWeights, suggest, workingWeights } from './progression';
 import { createSession, newSet, previousFor, setOrder, units, describeSets } from './session';
 import { bestOf, exerciseSeries, personalBests, volume, weeklySets, workingSets } from './stats';
@@ -79,17 +79,17 @@ describe('progression', () => {
     expect(weightsAfter(done('push', '2027-01-04', { 'push-bench': [[45, 10], [45, 10], [42.5, 10]] }))['push-bench'].weight).toBe(45);
   });
   it('4. assistance goes down on Pull and leaves Upper alone', () => {
-    const st = weightsAfter(done('pull', '2027-01-05', { 'pull-pullup': [[40, 8], [40, 8], [40, 8], [40, 8]] }));
+    const st = weightsAfter(done('pull', '2027-01-05', { 'pull-pullup': [[40, 8], [40, 8], [40, 8]] }));
     expect(st['pull-pullup'].weight).toBe(35);
     expect(st['upper-pullup'].weight).toBe(45);
   });
   it('assistance never goes below 0 and more assistance does not count', () => {
-    const s = done('pull', '2027-01-05', { 'pull-pullup': [[0, 8], [0, 8], [0, 8], [0, 8]] });
+    const s = done('pull', '2027-01-05', { 'pull-pullup': [[0, 8], [0, 8], [0, 8]] });
     const st = startingWeights();
     st['pull-pullup'].weight = 3;
     applySession(s, st);
     expect(st['pull-pullup'].weight).toBe(0);
-    expect(weightsAfter(done('pull', '2027-01-05', { 'pull-pullup': [[45, 8], [40, 8], [40, 8], [40, 8]] }))['pull-pullup'].weight).toBe(40);
+    expect(weightsAfter(done('pull', '2027-01-05', { 'pull-pullup': [[45, 8], [40, 8], [40, 8]] }))['pull-pullup'].weight).toBe(40);
   });
   it('5. leg curl on Legs raises Lower too', () => {
     const legs = done('legs', '2027-01-06', { 'legs-legcurl': [[45, 12], [45, 12], [45, 12]] });
@@ -101,7 +101,7 @@ describe('progression', () => {
   it('6. warm-ups never count', () => {
     const s = done('push', '2027-01-04', { 'push-bench': [[45, 10], [45, 10]] });
     const bench = s.entries[0];
-    bench.sets.filter((x) => x.type === 'warmup').forEach((x) => Object.assign(x, { weight: 100, reps: 20, done: true }));
+    bench.sets.unshift(newSet({ type: 'warmup', weight: 100, reps: 20, done: true }));
     expect(weightsAfter(s)['push-bench'].weight).toBe(45);
     expect(volume(s)).toBe(900);
     expect(workingSets(s)).toBe(2);
@@ -114,7 +114,7 @@ describe('progression', () => {
     expect(run(3, 12, 11).messages).toEqual([]);
   });
   it('shows the message for body-weight work', () => {
-    const s = done('lower', '2027-01-08', { 'lower-legraise': [[null, 15], [null, 15]] });
+    const s = done('lower', '2027-01-08', { 'lower-legraise': [[null, 15], [null, 15], [null, 15]] });
     expect(applySession(s, startingWeights()).messages[0].text).toBe('Use slower reps');
   });
   it('replays manual changes in time order and ignores swaps', () => {
@@ -133,36 +133,16 @@ describe('suggestions', () => {
     return suggest(e);
   };
   it('goes lighter below the rep range', () => {
-    expect(first('push', 'push-bench', { reps: 5 })).toEqual({ kind: 'less', weight: 42.5 });
-    expect(first('pull', 'pull-pullup', { reps: 5 })).toEqual({ kind: 'less', weight: 45 });
+    expect(first('push', 'push-bench', { reps: 5 })).toBe(42.5);
+    expect(first('pull', 'pull-pullup', { reps: 5 })).toBe(45);
     expect(first('push', 'push-bench', { reps: 6 })).toBeNull();
     expect([45, 50, 100, 120, 5].map(lighter)).toEqual([42.5, 47.5, 92.5, 110, 2.5]);
   });
-  it('goes heavier with 4+ reps left', () => {
-    expect(first('push', 'push-bench', { reps: 10, left: 4 })).toEqual({ kind: 'more', weight: 47.5 });
-    expect(first('pull', 'pull-pullup', { reps: 8, left: 4 })).toEqual({ kind: 'more', weight: 35 });
-    expect(first('push', 'push-bench', { reps: 10, left: 3 })).toBeNull();
-  });
 });
 
-describe('cardio', () => {
-  it('8. Upper is a slow jog until intervals are allowed', () => {
-    expect(cardioFor('upper', 2, false)).toMatchObject({ kind: 'jog', note: SLOW_JOG_NOTE });
-    expect(cardioFor('upper', 1, true)).toMatchObject({ kind: 'intervals', rounds: 3 });
-    expect(cardioFor('upper', 2, true).rounds).toBe(4);
-  });
-  it('changes Pull from a walk to a jog in week 2', () => {
-    expect(cardioFor('pull', 1, true).kind).toBe('walk');
-    expect(cardioFor('pull', 2, true).kind).toBe('jog');
-  });
-  it('makes intervals of exactly 30 minutes', () => {
-    for (const r of [3, 4]) {
-      const p = intervalPhases(r);
-      expect(p.at(-1)!.end).toBe(1800);
-      expect(p.filter((x) => x.name === 'Hard')).toHaveLength(r);
-      p.slice(1).forEach((x, i) => expect(x.start).toBe(p[i].end));
-    }
-  });
+it('names the cardio in the CSV after the plan', () => {
+  expect((['push', 'pull', 'legs', 'upper', 'lower'] as const).map((k) => cardioType(k, 1))).toEqual(['treadmill', 'walking', 'walking', 'treadmill', 'walking']);
+  expect(cardioType('pull', 2)).toBe('treadmill');
 });
 
 describe('session', () => {
@@ -170,7 +150,9 @@ describe('session', () => {
     const s = createSession('upper', at('2027-01-07'), startingWeights());
     const u = units(s);
     expect(u.map((x) => x.pair)).toEqual(['A', null, 'B', 'C']);
-    expect(setOrder(u[0]).map((o) => (o.set.type === 'warmup' ? 'w' : '') + (o.entry === u[0].entries[0] ? 1 : 2))).toEqual(['w1', 'w2', '1', '2', '1', '2', '1', '2']);
+    expect(setOrder(u[0]).map((o) => (o.set.type === 'warmup' ? 'w' : '') + (o.entry === u[0].entries[0] ? 1 : 2))).toEqual(['1', '2', '1', '2', '1', '2']);
+    u[0].entries[1].sets.push(newSet({ type: 'warmup' })); // one added by hand still comes first
+    expect(setOrder(u[0])[0].set.type).toBe('warmup');
     s.separate = ['A'];
     expect(units(s)).toHaveLength(5);
   });
@@ -207,7 +189,7 @@ describe('CSV', () => {
     const s = createSession('push', at('2027-01-04'), startingWeights(), { end: at('2027-01-04', 8) });
     s.description = 'Good, "strong" day\nline two';
     s.entries.forEach((e, i) => {
-      e.sets.forEach((x, j) => Object.assign(x, { reps: x.reps ?? 9 + j, left: x.type === 'warmup' ? null : j % 5, done: true, doneAt: at('2027-01-04') + i * 1000 + j }));
+      e.sets.forEach((x, j) => Object.assign(x, { reps: 9 + j, left: j % 5, done: true, doneAt: at('2027-01-04') + i * 1000 + j }));
     });
     s.entries[0].note = 'Pins at 4, "low"\nfelt fine; ok';
     s.entries[1].note = 'elbows in';
@@ -222,8 +204,8 @@ describe('CSV', () => {
   it('10. writes the exact header and row format', () => {
     expect(WORKOUT_HEADER).toBe('"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"');
     const s = done('push', '2027-01-04', { 'push-bench': [[45, 9]] });
-    s.entries[0].sets[0].done = true;
-    s.entries[0].sets[2].left = 2;
+    s.entries[0].sets.unshift(newSet({ type: 'warmup', weight: 20, reps: 10, done: true }));
+    s.entries[0].sets[1].left = 2;
     expect(workoutCsv([s]).split('\n').slice(0, 3)).toEqual([
       WORKOUT_HEADER,
       '"Push","4 Jan 2027, 07:18","4 Jan 2027, 08:18","","Bench Press (Barbell)",,"",0,"warmup",20,10,,,',
@@ -245,7 +227,7 @@ describe('CSV', () => {
     expect(rows).toMatch(/"Triceps Pushdown",0,/);
     expect(rows).toContain('"Treadmill",,"avg HR 128; max HR 135; easy, flat",0,"normal",,,3.2,1800,');
     const s = done('push', '2027-01-04', { 'push-bench': [[45, 9]] });
-    s.entries[0].sets[2].left = 4;
+    s.entries[0].sets[0].left = 4;
     expect(workoutCsv([s])).toMatch(/45,9,,,6\n/);
     s.separate = ['A'];
     expect(workoutCsv([s])).not.toMatch(/\(Cable\)",0,/);

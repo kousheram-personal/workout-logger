@@ -1,5 +1,5 @@
 import type { Entry, Session, SetRow, Slot, Variant, WorkoutKey } from '../types';
-import { PLAN, cardioFor, isCompleted, planWeek, slotByHevy, weightKey } from './plan';
+import { PLAN, cardioType, isCompleted, planWeek, slotByHevy, weightKey } from './plan';
 import type { WeightState } from './progression';
 
 export const uid = () => crypto.randomUUID();
@@ -8,19 +8,23 @@ export const newSet = (p: Partial<SetRow> = {}): SetRow => ({
   id: uid(), type: 'normal', weight: null, reps: null, left: null, done: false, ...p,
 });
 
+/** Reps filled in before you start: the lowest of the range, or 10 without a range. Floor push-ups are 3-4. */
+export const defaultReps = (e: Pick<Entry, 'target'>, r?: Pick<SetRow, 'floor'>) => (r?.floor ? 3 : (e.target?.repMin ?? 10));
+
 function entryFor(slot: Slot, st: WeightState): Entry {
   const w = st[weightKey(slot)];
   const isPushup = slot.hevy === 'Push Up';
-  const sets = slot.warmup.map(([weight, reps]) => newSet({ type: 'warmup', weight, reps }));
+  const target = { sets: slot.sets, repMin: slot.repMin, repMax: slot.repMax, weight: w.weight, step: w.step, rest: slot.rest };
+  const sets: SetRow[] = [];
   for (let i = 1; i <= slot.sets; i++) {
     const floor = slot.floorSet === i;
     const variant: Variant | undefined = isPushup ? (floor ? 'floor' : 'band') : undefined;
-    sets.push(newSet({ weight: w.weight, ...(variant && { variant }), ...(floor && { floor }) }));
+    sets.push(newSet({ weight: w.weight, reps: defaultReps({ target }, { floor }), ...(variant && { variant }), ...(floor && { floor }) }));
   }
   return {
     id: uid(), slotId: slot.id, name: slot.name, hevy: slot.hevy, muscle: slot.muscle,
     ...(slot.assisted && { assisted: true }), ...(slot.pair && { pair: slot.pair }),
-    target: { sets: slot.sets, repMin: slot.repMin, repMax: slot.repMax, weight: w.weight, step: w.step, rest: slot.rest },
+    target,
     sets, note: '',
   };
 }
@@ -29,17 +33,16 @@ export function createSession(
   workoutId: WorkoutKey,
   start: number,
   st: WeightState,
-  opts: { planStart?: string; intervalsAllowed?: boolean; end?: number } = {},
+  opts: { planStart?: string; end?: number } = {},
 ): Session {
   const w = PLAN.workouts[workoutId];
-  const plan = cardioFor(workoutId, planWeek(start, opts.planStart).week, !!opts.intervalsAllowed);
   return {
     id: uid(), workoutId, title: w.title, start,
     status: opts.end === undefined ? 'active' : 'done',
     end: opts.end ?? null,
     savedAt: Date.now(), description: '', separate: [],
     entries: w.slots.map((s) => entryFor(s, st)),
-    cardio: { type: plan.type, minutes: 30, km: null, avgHr: null, maxHr: null, notes: '', done: false },
+    cardio: { type: cardioType(workoutId, planWeek(start, opts.planStart).week), minutes: 30, km: null, avgHr: null, maxHr: null, notes: '', done: false },
   };
 }
 
@@ -117,14 +120,6 @@ export function describeSets(sets: SetRow[]): string {
   return out;
 }
 
-/** Last time in two short parts for the small box: "45 kg" and "10, 9, 8 reps". */
-export function lastTime(p: Previous | null): { weight: string; reps: string } | null {
-  if (!p?.work.length) return null;
-  const weights = [...new Set(p.work.flatMap((s) => (s.weight === null ? [] : [num(s.weight)])))];
-  const reps = p.work.map((s) => s.reps ?? '-').join(', ');
-  return { weight: weights.length ? `${weights.join(' / ')} kg` : 'No weight', reps: `${reps} reps` };
-}
-
 export function swapEntry(e: Entry, hevy: string, prev: Previous | null) {
   const slot = slotByHevy(hevy);
   const weight = hevy === 'Push Up' ? null : (prev?.work[0]?.weight ?? null);
@@ -135,5 +130,5 @@ export function swapEntry(e: Entry, hevy: string, prev: Previous | null) {
   if (slot?.assisted) e.assisted = true;
   else delete e.assisted;
   if (e.target) e.target = { ...e.target, weight, step: 0 };
-  e.sets = e.sets.filter((s) => s.type !== 'warmup').map((s) => newSet({ id: s.id, weight, ...(hevy === 'Push Up' && { variant: 'band' as const }) }));
+  e.sets = e.sets.filter((s) => s.type !== 'warmup').map((s) => newSet({ id: s.id, weight, reps: defaultReps(e), ...(hevy === 'Push Up' && { variant: 'band' as const }) }));
 }

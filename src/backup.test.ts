@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { expect, it } from 'vitest';
 import { makeBackup, parseBackup, restoreBackup, eraseAll } from './backup';
-import { db, getSettings, mutate, saveSettings, setIntervalsAllowed } from './db';
+import { db, mutate, saveSettings } from './db';
 import { createSession } from './logic/session';
 import { startingWeights } from './logic/progression';
 
@@ -10,7 +10,7 @@ it('backs up and restores everything', async () => {
   await db.sessions.add(s);
   await db.weightEvents.add({ id: 'e', key: 'row', at: 1, weight: 55, step: 5 });
   await db.mobility.put({ date: '2027-01-04', done: ['before:ankle'], savedAt: 1 });
-  await saveSettings({ sound: false, intervalsAllowed: true });
+  await saveSettings({ sound: false });
   const before = await makeBackup();
   await eraseAll();
   expect(await db.sessions.count()).toBe(0);
@@ -21,7 +21,7 @@ it('backs up and restores everything', async () => {
 it('refuses damaged files', () => {
   expect(() => parseBackup('nope')).toThrow(/JSON/);
   expect(() => parseBackup('{"app":"other"}')).toThrow(/not a Workout Log/);
-  const ok = { app: 'workout-log', version: 1, createdAt: '', settings: {}, sessions: [], body: [], mobility: [], weightEvents: [] };
+  const ok = { app: 'workout-log', version: 1, createdAt: '', settings: { intervalsAllowed: true }, sessions: [], body: [], mobility: [], weightEvents: [] };
   expect(() => parseBackup(JSON.stringify(ok))).not.toThrow();
   expect(() => parseBackup(JSON.stringify({ ...ok, sessions: [{ id: 1 }] }))).toThrow(/sessions/);
 });
@@ -31,17 +31,6 @@ it('quick changes in a row are all kept', async () => {
   await db.sessions.put(s);
   await Promise.all(s.entries.map((e) => mutate(s.id, (x) => { x.entries.find((y) => y.id === e.id)!.note = 'n'; })));
   expect((await db.sessions.get(s.id))!.entries.every((e) => e.note === 'n')).toBe(true);
-});
-
-it('intervals are off until the user turns them on, and a running Upper follows the switch', async () => {
-  await eraseAll();
-  expect((await getSettings()).intervalsAllowed).toBe(false);
-  const s = createSession('upper', +new Date('2027-01-14T07:00:00'), startingWeights());
-  await db.sessions.put(s);
-  await setIntervalsAllowed(true);
-  expect((await db.sessions.get(s.id))!.cardio!.type).toBe('cycling');
-  await setIntervalsAllowed(false);
-  expect((await db.sessions.get(s.id))!.cardio!.type).toBe('treadmill');
 });
 
 it('an edited session counts as new for the next export, an imported one does not', async () => {

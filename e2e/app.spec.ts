@@ -35,7 +35,7 @@ async function shot(page: Page, name: string, fullPage = true) {
   await fits(page);
   await page.screenshot({ animations: 'disabled', path: `${SHOTS}/${name}.png`, fullPage });
 }
-/** Ticks every set on screen, warm-ups included. */
+/** Ticks every set on screen. */
 async function logAll(page: Page, reps: string) {
   const sets = page.locator('.set');
   for (let i = 0; i < (await sets.count()); i++) {
@@ -64,7 +64,7 @@ test('11. a refresh in the middle of a workout loses nothing', async ({ page }) 
   await sets.nth(0).locator('.tick').click();
   await expect(bench.getByText(/Below 6 reps/)).toBeVisible();
   await expect(page.getByTestId('rest-left')).toHaveText(/1:59|2:00/);
-  await expect(sets.nth(1), 'moves on past skipped warm-ups').toHaveClass(/open/);
+  await expect(sets.nth(1), 'moves on to the next set').toHaveClass(/open/);
   await bench.scrollIntoViewIfNeeded();
   await shot(page, '04-suggestion', false);
   await bench.getByRole('button', { name: 'Apply' }).click();
@@ -96,22 +96,23 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   await expect(page.getByRole('heading', { name: 'Upper' })).toBeVisible();
   await shot(page, '01-today');
   await page.getByRole('button', { name: 'Start workout' }).click();
-  await expect(page.getByText('Slow jog until your home blood pressure')).toBeVisible();
   await expect(page.getByText('Alternate')).toHaveCount(3);
   await logAll(page, '12');
-  await page.getByLabel('Average heart rate').fill('128');
-  await page.getByRole('button', { name: 'Tick cardio as done' }).click();
+  await expect(page.getByText(/heart rate|slow jog/i)).toHaveCount(0);
+  await page.getByLabel('Cardio minutes').fill('25');
+  await page.getByRole('button', { name: 'Cardio done' }).click();
+  await expect(page.getByRole('button', { name: 'Cardio done' })).toHaveAttribute('aria-pressed', 'true');
   const bg = (label: string) => page.getByLabel(label).evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(await bg('Cardio minutes'), 'cardio boxes stay visible').not.toBe('rgba(0, 0, 0, 0)');
   await shot(page, '06-workout-done');
   await finish(page);
   await expect(page.getByRole('heading', { name: 'Upper done' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Muscles: Back, Chest, Shoulders, Biceps, Triceps' })).toBeVisible();
-  await expect(page.getByText('You moved 3,510 kg')).toBeVisible();
+  await expect(page.getByText('You moved 4,050 kg')).toBeVisible();
   await expect(page.getByText('Workout 1 of 5 this week')).toBeVisible();
   await expect(page.getByText('First workout')).toBeVisible();
   await expect(page.getByText('1 tonne lifted')).toBeVisible();
-  // The drawings and medals work without a network too.
+  // The medals work without a network too.
   expect(await page.locator('.medals img').evaluateAll((l) => l.map((i) => (i as HTMLImageElement).naturalWidth > 0))).toEqual([true, true]);
   await page.waitForTimeout(1500);
   await expect(page.getByText('17.5 → 20 kg')).toBeVisible();
@@ -132,6 +133,7 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
   const file = await dl;
   expect(file.suggestedFilename()).toBe('workouts_2027-01-01_to_2027-01-01.csv');
   const csv = readFileSync(await file.path(), 'utf8');
+  expect(csv).toContain('"Treadmill",,"",0,"normal",,,,1500,');
   expect(csv.split('\n')[1]).toMatch(/^"Upper","1 Jan 2027, 07:\d\d"/);
   // The app's own file, read back in: nothing new.
   await page.locator('input[type=file]').setInputFiles({ name: 'own.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
@@ -142,11 +144,14 @@ test('12. opens and logs a full workout with the network off', async ({ page, co
 test('pairs, swap, skip, reorder, undo, set types and discard', async ({ page }) => {
   await open(page, '2027-01-07T07:18:00');
   await page.getByRole('button', { name: 'Start workout' }).click();
-  // No default weight in the plan: an empty box that fills every set, and no + or - buttons.
+  // No weight in the plan: typed once, the next sets take it over. There are no + or - buttons.
   await expect(page.getByRole('button', { name: /(More|Less|Fewer) (weight|reps)/ })).toHaveCount(0);
-  await page.getByLabel('Push-up, weight for all sets').fill('5');
+  await page.getByLabel('Push-up, set 1, weight').fill('5');
+  await page.getByLabel('Push-up, set 1, reps').fill('');
+  await page.getByRole('button', { name: 'Push-up, set 1 done' }).click();
+  await expect(page.getByLabel('Push-up, set 1, reps'), 'an emptied box goes back to the lowest').toHaveValue('8');
   await expect(page.getByLabel('Push-up, set 2, weight')).toHaveValue('5');
-  await expect(page.getByLabel('Push-up, set 1, reps', { exact: true })).toHaveAttribute('placeholder', '(8-12)');
+  await expect(page.getByLabel('Cable lateral raise, set 1, reps'), 'the pair goes on with the other exercise').toHaveValue('12');
   await page.getByRole('button', { name: 'Do separately' }).first().click();
   await expect(page.getByText('Alternate')).toHaveCount(2);
   await page.getByRole('button', { name: 'Pair again' }).first().click();
@@ -184,29 +189,6 @@ test('pairs, swap, skip, reorder, undo, set types and discard', async ({ page })
   await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
 });
 
-test('interval timer', async ({ page }) => {
-  await open(page, '2027-01-14T07:18:00');
-  await to(page, 'settings');
-  const sw = page.getByRole('switch', { name: /Intervals allowed/ });
-  await expect(sw).toHaveAttribute('aria-checked', 'false');
-  await sw.click();
-  await expect(sw).toHaveAttribute('aria-checked', 'true');
-  await to(page, 'today');
-  await page.getByRole('button', { name: 'Start workout' }).click();
-  await page.getByRole('button', { name: 'Open interval timer' }).click();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByText('Warm up')).toBeVisible();
-  await page.clock.fastForward(310000);
-  await expect(page.getByText('Round 1 of 4')).toBeVisible();
-  await expect(page.locator('.phase-name')).toHaveText('Hard');
-  await shot(page, '12-intervals');
-  await page.reload();
-  await expect(page.getByText('Round 1 of 4')).toBeVisible();
-  await page.clock.fastForward(1800000);
-  await page.getByRole('button', { name: 'Save 30 min' }).click();
-  await expect(page.getByRole('button', { name: 'Cardio done' })).toBeVisible();
-});
-
 test('history, progress, body, mobility, import and backup', async ({ page }) => {
   await open(page, '2027-01-16T10:00:00');
   // Import two old sessions, then the same file again.
@@ -227,7 +209,7 @@ test('history, progress, body, mobility, import and backup', async ({ page }) =>
   await page.getByRole('button', { name: 'Past session' }).click();
   await shot(page, '14-add-past', false);
   await page.getByRole('button', { name: 'Add and fill in sets' }).click();
-  await expect(page.locator('.box.last').first()).toContainText('Last time (imported)45 kg10, 9 reps'); await expect(page.getByText('Best 50 x 10')).toBeVisible();
+  await expect(page.locator('.prev').first()).toHaveText('45 x 10'); await expect(page.getByText('Best 50 x 10')).toBeVisible();
   await logAll(page, '10');
   await shot(page, '15-edit-session');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
@@ -354,7 +336,7 @@ test('Today: optional Saturday, review and export reminders', async ({ page }) =
   await shot(page, '31-optional-saturday');
   await page.clock.setSystemTime(new Date('2027-01-23T09:00:00'));
   await page.reload();
-  await expect(page.getByText('End of week 3: time to review')).toBeVisible(); await expect(page.getByText('1 rep left')).toBeVisible();
+  await expect(page.getByText('End of week 3: time to review')).toBeVisible();
   await expect(page.getByText('You have not exported yet')).toBeVisible();
   await shot(page, '32-reminders');
 });
@@ -399,50 +381,37 @@ test('export through the share sheet', async ({ page }) => {
   await expect(page.getByText('1 workout, 0 days of body data')).toBeVisible();
 });
 
-test('the blood pressure switch controls the interval timer', async ({ page }) => {
-  await open(page, '2027-01-14T07:18:00');
-  await page.getByRole('button', { name: 'Start workout' }).click();
-  const type = (name: string) => page.getByRole('group', { name: 'Cardio type' }).getByRole('button', { name });
-  await expect(type('Treadmill')).toHaveAttribute('aria-pressed', 'true');
-  await to(page, 'intervals');
-  await expect(page.getByRole('heading', { name: 'Upper' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Intervals' })).toHaveCount(0);
-  await to(page, 'settings');
-  await page.getByRole('switch', { name: /Intervals allowed/ }).click();
-  await expect(page.getByRole('switch', { name: /Intervals allowed/ })).toHaveAttribute('aria-checked', 'true');
-  await to(page, 'workout');
-  await expect(type('Bike')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Open interval timer' })).toBeVisible();
-  await to(page, 'settings');
-  await page.getByRole('switch', { name: /Intervals allowed/ }).click();
-  await to(page, 'workout');
-  await expect(type('Treadmill')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Slow jog until your home blood pressure average is known and below 135/85.')).toBeVisible();
-  await to(page, 'about');
-  await expect(page.getByText('Stop and get medical help for chest pain, fainting or unusual breathlessness. This app is a log, not medical advice.')).toBeVisible();
-});
-
-test('drawings move only while on screen, and there is one for every exercise', async ({ page }) => {
+test('every exercise of every day shows its own three sets with kg and reps, and no pictures', async ({ page }) => {
+  const { workouts } = JSON.parse(readFileSync('src/plan.json', 'utf8')) as { workouts: Record<string, { title: string; slots: { name: string; start: number | null; repMin: number; floorSet?: number }[] }> };
   await open(page, '2027-01-11T09:00:00');
   await seed(page, WEEK);
   await page.waitForTimeout(500);
-  await shot(page, 'a-today', false);
-  for (const k of ['Push', 'Pull', 'Legs', 'Upper', 'Lower']) {
-    await to(page, `train/${k.toLowerCase()}`);
-    await expect(page.getByRole('button', { name: k, exact: true })).toHaveAttribute('aria-pressed', 'true');
-    const n = await page.locator('.thumbs li').count();
-    await expect(page.locator('.thumb img')).toHaveCount(n);
-    await expect.poll(() => page.locator('.thumb img').evaluateAll((l) => l.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  await shot(page, 'a-today');
+  for (const [k, w] of Object.entries(workouts)) {
+    await page.getByRole('group', { name: 'Your workouts' }).getByRole('button', { name: w.title }).click();
+    await expect(page.getByRole('group', { name: 'Workout', exact: true }).getByRole('button', { name: w.title })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.train img')).toHaveCount(0);
+    if (k === 'lower') await shot(page, 'a-train');
+    await page.getByRole('button', { name: 'Start workout' }).click();
+    await expect(page.locator('.ex-part')).toHaveCount(w.slots.length);
+    await expect(page.locator('.workout img')).toHaveCount(0);
+    await expect(page.getByText(/Last time|^Left$|Warm-up/)).toHaveCount(0);
+    for (const [i, x] of w.slots.entries()) {
+      const part = page.locator('.ex-part').nth(i);
+      await expect(part.getByRole('heading')).toContainText(x.name);
+      const values = (what: string) => part.getByTestId('work-set').getByLabel(new RegExp(`, ${what}$`)).evaluateAll((l) => l.map((b) => (b as HTMLInputElement).value));
+      expect(await values('weight'), x.name).toEqual(Array(3).fill(x.start === null ? '' : String(x.start)));
+      expect(await values('reps'), x.name).toEqual([1, 2, 3].map((n) => String(n === x.floorSet ? 3 : x.repMin)));
+    }
+    if (k === 'lower') {
+      await shot(page, 'a-workout');
+      // A pair goes on alternating: after the first calf raise comes the first leg raise.
+      const pair = page.locator('.ex.paired');
+      await pair.locator('.tick').first().click();
+      await expect(pair.locator('.ex-part').nth(1).locator('.set').first()).toHaveClass(/open/);
+      await expect(page.getByTestId('rest-left')).toBeVisible();
+    }
+    await page.getByRole('button', { name: 'Discard workout' }).click();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
   }
-  await to(page, 'train/legs');
-  await page.getByRole('button', { name: 'Start workout' }).click();
-  await expect(page.locator('.drawing')).toHaveCount(5);
-  expect(await page.locator('.drawing img').count()).toBeLessThan(4);
-  const sets = page.getByTestId('work-set');
-  for (const i of [0, 1]) { await sets.nth(i).getByLabel(/, reps$/).fill('10'); await sets.nth(i).locator('.tick').click(); await expect(sets.nth(i)).toHaveClass(/done/); }
-  await page.locator('.ex').first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 80));
-  await expect.poll(() => page.locator('.drawing img').first().evaluate((i) => (i as HTMLImageElement).naturalWidth > 0)).toBe(true);
-  await shot(page, 'a-workout', false);
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect(page.locator('.drawing').first().locator('img')).toHaveCount(0);
 });

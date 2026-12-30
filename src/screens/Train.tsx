@@ -2,10 +2,9 @@ import { useMemo } from 'react';
 import type { Ctx } from '../App';
 import type { WorkoutKey } from '../types';
 import { BodyMap } from '../BodyMap';
-import { Thumb } from '../art';
 import { PLAN, nextWorkout, plannedSets, weightKey } from '../logic/plan';
 import { workingWeights } from '../logic/progression';
-import { lastTime, num, previousFor } from '../logic/session';
+import { num } from '../logic/session';
 import { startWorkout } from '../start';
 import { Head, Icon, go } from '../ui';
 
@@ -31,18 +30,17 @@ export function Train({ picked, ...ctx }: { picked?: string } & Ctx) {
 
 export function ExerciseList({ k, sessions, events }: { k: WorkoutKey } & Ctx) {
   const st = useMemo(() => workingWeights(events, sessions), [events, sessions]);
-  const rows = useMemo(() => PLAN.workouts[k].slots.map((x) => ({ x, last: lastTime(previousFor({ slotId: x.id, hevy: x.hevy }, sessions, Date.now())) })), [k, sessions]);
+  const rows = PLAN.workouts[k].slots;
   return (
     <section>
       <h2 className="kicker">Exercises <b>{rows.length}</b></h2>
-      <ul className="card lines thumbs">
-        {rows.map(({ x, last }) => {
+      <ul className="card lines">
+        {rows.map((x) => {
           const weight = st[weightKey(x)].weight;
           return (
             <li key={x.id}>
-              <Thumb hevy={x.hevy} />
-              <span className="grow">{x.name}<small>{x.sets} sets ({x.repMin === x.repMax ? x.repMax : `${x.repMin}-${x.repMax}`}){last && `, last ${last.weight}`}</small></span>
-              <span className={weight === null ? 'mini blank' : 'mini'}><small>{x.assisted ? 'Assist' : 'Today'}</small>{weight === null ? 'kg' : `${num(weight)} kg`}</span>
+              <span className="grow">{x.name}<small>{x.sets} sets ({x.repMin === x.repMax ? x.repMax : `${x.repMin}-${x.repMax}`}){x.assisted && ', assistance'}</small></span>
+              {weight !== null && <span className="mini">{num(weight)} kg</span>}
             </li>
           );
         })}

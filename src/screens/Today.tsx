@@ -2,10 +2,10 @@ import type { Ctx } from '../App';
 import type { Session } from '../types';
 import { saveSettings } from '../db';
 import { unlockAudio, useNow } from '../device';
-import { PLAN, cardioFor, dayKind, doneThisWeek, isCompleted, nextWorkout, planWeek, plannedSets, reviewDue, targetLeft } from '../logic/plan';
+import { PLAN, dayKind, doneThisWeek, isCompleted, nextWorkout, planWeek, plannedSets, reviewDue } from '../logic/plan';
 import { exportOverdue } from '../logic/export';
 import { personalBests, volume, workingSets } from '../logic/stats';
-import { addDays, daysBetween, fmtDay, fmtDuration, mondayOf, parseYmd, startOfDay, ymd } from '../logic/dates';
+import { addDays, fmtDay, fmtDuration, mondayOf, parseYmd, startOfDay, ymd } from '../logic/dates';
 import { BodyMap } from '../BodyMap';
 import { startWorkout } from '../start';
 import { Icon, go } from '../ui';
@@ -21,11 +21,9 @@ export function Today(ctx: Ctx) {
   const next = active?.workoutId ?? nextWorkout(sessions);
   const week = planWeek(now, settings.planStart);
   const kind = active ? 'train' : dayKind(sessions, now);
-  const cardio = cardioFor(next, week.week, settings.intervalsAllowed);
   const review = reviewDue(now, settings.planStart, settings.dismissedReviews);
   const exportDays = exportOverdue(settings.lastExportAt, sessions, now);
   const w = PLAN.workouts[next];
-  const effort = targetLeft(week.week);
   const sets = w.slots.reduce((n, x) => n + x.sets, 0);
 
   return (
@@ -48,6 +46,10 @@ export function Today(ctx: Ctx) {
           : <button className="btn big" onClick={() => go('train')}><Icon n="play" />Train anyway</button>}
       </section>
 
+      <div className="choices" role="group" aria-label="Your workouts">
+        {PLAN.rotation.map((k) => <button key={k} onClick={() => go(`train/${k}`)}>{PLAN.workouts[k].title}</button>)}
+      </div>
+
       <WeekRow sessions={sessions} now={now} />
       <WeekStats sessions={sessions} now={now} />
 
@@ -69,27 +71,6 @@ export function Today(ctx: Ctx) {
       )}
 
       <ExerciseList k={next} {...ctx} />
-      <section className="card">
-        <dl className="facts">
-          <div><dt>Effort</dt><dd>{effort} {effort === '1' ? 'rep' : 'reps'} left</dd></div>
-          <div><dt>Cardio</dt><dd>{cardio.title}<small>{cardio.detail}</small>{cardio.note && <small>{cardio.note}</small>}</dd></div>
-        </dl>
-      </section>
-
-      <h2 className="kicker">Your workouts</h2>
-      <div className="folders">
-        {PLAN.rotation.map((k) => {
-          const last = Math.max(0, ...sessions.filter((s) => s.workoutId === k && isCompleted(s)).map((s) => s.start));
-          const ago = last ? daysBetween(last, now) : null;
-          return (
-            <button key={k} className="folder" data-day={k} onClick={() => go(`train/${k}`)}>
-              <i aria-hidden="true" />
-              <span className="folder-front"><b>{PLAN.workouts[k].title}</b><small>{PLAN.workouts[k].slots.length} exercises</small><BodyMap sets={plannedSets(k)} mini /></span>
-              <span className="folder-foot">{ago === null ? 'Not done yet' : ago === 0 ? 'Done today' : ago === 1 ? 'Done yesterday' : `Done ${ago} days ago`}</span>
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }

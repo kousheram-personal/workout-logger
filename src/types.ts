@@ -13,7 +13,6 @@ export interface Slot {
   repMax: number;
   start: number | null;
   step: number;
-  warmup: [number, number][];
   rest: number;
   best: string;
   note?: string;
@@ -150,7 +149,6 @@ export interface Settings {
   vibration: boolean;
   keepAwake: boolean;
   planStart: string;
-  intervalsAllowed: boolean;
   /** Last export of any kind, for the reminder. */
   lastExportAt: number | null;
   /** Everything saved up to here is covered by "since last export". */
