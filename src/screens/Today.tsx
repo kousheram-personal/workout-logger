@@ -66,7 +66,7 @@ export function Today({ sessions, settings, events }: Ctx) {
       {!active && <button className="link" onClick={() => setChoose(true)}>Choose another</button>}
 
       <dl className="facts">
-        <div><dt>Target effort</dt><dd>{targetLeft(week.week)} reps left</dd></div>
+        <div><dt>Target effort</dt><dd>{targetLeft(week.week)} {targetLeft(week.week) === '1' ? 'rep' : 'reps'} left</dd></div>
         <div><dt>Cardio</dt><dd>{cardio.title}<small>{cardio.detail}</small>{cardio.note && <small>{cardio.note}</small>}</dd></div>
       </dl>
 

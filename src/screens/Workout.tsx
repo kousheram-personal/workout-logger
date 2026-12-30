@@ -62,7 +62,7 @@ export function SessionScreen({ s, sessions, settings }: { s: Session } & Ctx) {
 
       {live ? (
         <>
-          <p className="effort">Aim for <b>{targetLeft(week)} reps left</b> on each working set.</p>
+          <p className="effort">Aim for <b>{targetLeft(week)} {targetLeft(week) === '1' ? 'rep' : 'reps'} left</b> on each working set.</p>
           <Switch on={settings.keepAwake && wakeLockSupported} disabled={!wakeLockSupported} label="Keep screen on"
             hint={wakeLockSupported ? undefined : 'Not supported by this browser.'} onChange={(keepAwake) => saveSettings({ keepAwake })} />
           <MobilityBlock s={s} />

@@ -338,7 +338,7 @@ test('Today: optional Saturday, review and export reminders', async ({ page }) =
   await shot(page, '31-optional-saturday');
   await page.clock.setSystemTime(new Date('2027-01-23T09:00:00'));
   await page.reload();
-  await expect(page.getByText('End of week 3: time to review')).toBeVisible();
+  await expect(page.getByText('End of week 3: time to review')).toBeVisible(); await expect(page.getByText('1 rep left')).toBeVisible();
   await expect(page.getByText('You have not exported yet')).toBeVisible();
   await shot(page, '32-reminders');
 });
