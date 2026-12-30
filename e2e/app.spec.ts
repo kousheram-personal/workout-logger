@@ -305,6 +305,7 @@ test('fits 360 px and a desktop', async ({ page }) => {
 
 /** Puts finished sessions straight into the database, one per date. */
 async function seed(page: Page, days: [string, string][]) {
+  await expect(page.getByText('Next workout')).toBeVisible(); // the app has created its database
   await page.evaluate(async (list) => {
     const db = await new Promise<IDBDatabase>((ok, no) => {
       const r = indexedDB.open('workout-log');
