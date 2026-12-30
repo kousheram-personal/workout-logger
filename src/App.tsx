@@ -40,7 +40,10 @@ export function App() {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#15181d' : '#f1f2f4');
   }, [theme]);
-  useEffect(() => window.scrollTo(0, 0), [page, id]);
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise from scrollTo, which React would treat as a cleanup.
+    window.scrollTo(0, 0);
+  }, [page, id]);
 
   const active = sessions?.find((s) => s.status === 'active');
   useWakeLock(!!settings?.keepAwake && !!active && ['workout', 'intervals'].includes(page));

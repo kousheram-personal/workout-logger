@@ -27,12 +27,15 @@ jobs:
           set -o pipefail
           fail=0
           if [ -f package-lock.json ]; then npm ci 2>&1 | tee report/install.txt; else npm install 2>&1 | tee report/install.txt; fi
-          npm test 2>&1 | tee report/unit.txt || fail=1
-          npm run build 2>&1 | tee report/build.txt || fail=1
-          if [ -d dist ]; then
-            npx playwright install --with-deps chromium > /dev/null
-            npm run e2e 2>&1 | tee report/e2e.txt || fail=1
-          fi
+          # These three do not depend on each other.
+          npm test > report/unit.txt 2>&1 & unit=$!
+          npm run build > report/build.txt 2>&1 & build=$!
+          npx playwright install --only-shell chromium > report/browser.txt 2>&1 & browser=$!
+          wait $unit || fail=1
+          wait $build || fail=1
+          wait $browser || fail=1
+          cat report/unit.txt report/build.txt
+          if [ -d dist ]; then npm run e2e 2>&1 | tee report/e2e.txt || fail=1; fi
           exit $fail
       - name: Publish the test report
         if: always()
