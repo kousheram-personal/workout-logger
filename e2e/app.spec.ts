@@ -28,7 +28,7 @@ async function fits(page: Page) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(wide, 'no sideways scrolling').toBeLessThanOrEqual(0);
   const small = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('main button, nav button, .rest button, dialog button')].filter((b) => b.offsetParent && (b.offsetHeight < 44 || b.offsetWidth < 40)).map((b) => `${b.ariaLabel ?? b.textContent} ${b.offsetWidth}x${b.offsetHeight}`));
+    [...document.querySelectorAll<HTMLElement>('main button, nav button, .rest button, dialog button')].filter((b) => b.offsetParent && (b.offsetHeight < 44 || b.offsetWidth < 44)).map((b) => `${b.ariaLabel ?? b.textContent} ${b.offsetWidth}x${b.offsetHeight}`));
   expect(small, 'tap targets').toEqual([]);
 }
 async function shot(page: Page, name: string, fullPage = true) {
@@ -300,7 +300,7 @@ test('fits 360 px and a desktop', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.getByRole('button', { name: 'Choose another' }).click();
   await page.locator('.pick[data-day=upper]').click();
-  await shot(page, '30-workout-360', false);
+  await expect(page.locator('.set').first()).toBeVisible(); await shot(page, '30-workout-360');
 });
 
 /** Puts finished sessions straight into the database, one per date. */

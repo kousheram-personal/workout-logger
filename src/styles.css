@@ -253,3 +253,10 @@ textarea { resize: vertical; margin-top: 8px; }
 .track .past { opacity: .9; } .track .now { opacity: 1; box-shadow: 0 0 0 2px var(--ink); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Narrow phones: every tap target stays at least 44 px wide. */
+@media (max-width: 380px) {
+  .set-grid { grid-template-columns: 44px minmax(0, 1fr) 56px 48px 44px 44px; gap: 3px; }
+  .set .tick { width: 44px; }
+  .left-pick { flex-direction: column; align-items: stretch; gap: 4px; }
+}
