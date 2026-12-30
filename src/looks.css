@@ -5,11 +5,12 @@
   --body: var(--sans); --head: var(--sans); --fig: var(--sans);
   --hw: 600; --tw: 250; --fw: 300; --fws: 500; --fs: 1; --caps: none; --track: -0.02em;
   --r: 24px; --rs: 12px; --pill: 999px; --blur: blur(24px) saturate(1.35);
-  --enter: .55s; --rise: translateY(18px); --gap: 55ms;
+  --enter: .55s; --rise: translateY(18px); --gap: 55ms; --shade: none;
 }
 [data-look='glass'] {
   color-scheme: dark;
-  --base: #0c1c1b; --sky: linear-gradient(180deg, #0a1a1b 0%, #18393a 15%, #3c5a4e 27%, #8b7a57 37%, #b98f5f 43%, #3b5c50 60%, #081412 100%);
+  --shade: 0 1px 14px rgba(4, 14, 12, .65);
+  --base: #0c1c1b; --sky: linear-gradient(180deg, #0a1a1b 0%, #18393a 15%, #35524a 27%, #6f684c 37%, #a57f52 43%, #3b5c50 60%, #081412 100%);
   --r1: #5d786a; --r2: #38594d; --r3: #1d3a32; --r4: #0f2620; --r5: #040c0a; --mist: #e6d3ae; --misto: .3;
   --w0: #6f8371; --w1: #213f39; --w2: #060f0d; --sun: #ffcf8f; --suno: .5; --scrim: rgba(5, 13, 12, .56);
   --card: rgba(10, 20, 18, .54); --edge: rgba(255, 243, 222, .19); --sheet: rgba(15, 28, 25, .95); --well: rgba(255, 244, 226, .1); --line: rgba(255, 244, 226, .15);

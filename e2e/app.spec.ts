@@ -33,7 +33,7 @@ async function fits(page: Page) {
 }
 async function shot(page: Page, name: string, fullPage = true) {
   await fits(page);
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
+  await page.screenshot({ animations: 'disabled', path: `${SHOTS}/${name}.png`, fullPage });
 }
 /** Ticks every set on screen, warm-ups included. */
 async function logAll(page: Page, reps: string) {
@@ -138,7 +138,7 @@ test('pairs, swap, skip, reorder, undo, set types and discard', async ({ page })
   await expect(page.getByRole('button', { name: /(More|Less|Fewer) (weight|reps)/ })).toHaveCount(0);
   await page.getByLabel('Push-up, weight for all sets').fill('5');
   await expect(page.getByLabel('Push-up, set 2, weight')).toHaveValue('5');
-  await expect(page.getByLabel('Push-up, set 1, reps')).toHaveAttribute('placeholder', '(8-12)');
+  await expect(page.getByLabel('Push-up, set 1, reps', { exact: true })).toHaveAttribute('placeholder', '(8-12)');
   await page.getByRole('button', { name: 'Do separately' }).first().click();
   await expect(page.getByText('Alternate')).toHaveCount(2);
   await page.getByRole('button', { name: 'Pair again' }).first().click();
@@ -411,6 +411,7 @@ for (const look of ['Glass', 'Calm', 'Editorial', 'Night', 'Kinetic']) {
     await page.getByRole('button', { name: look, exact: true }).click();
     const key = look.toLowerCase();
     await expect(page.locator('html')).toHaveAttribute('data-look', key);
+    expect(await page.locator('.card').first().evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('blur');
     await page.waitForTimeout(900);
     await shot(page, `look-${key}-1`, false);
     await page.reload();

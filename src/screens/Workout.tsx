@@ -286,7 +286,7 @@ function EntryHead({ e, tag, prev, onMenu, onNote, onWeight }: { e: Entry; tag?:
             <div className="box last">
               <small>Last time{prev?.imported ? ' (imported)' : ''}</small>
               <b>{last ? last.weight : '-'}</b>
-              <span>{last ? last.reps : 'Nothing logged yet'}</span>
+              <span>{last ? last.reps : 'First time'}</span>
             </div>
           </div>
           {(slot?.best || slot?.note) && <p className="hint">{slot.best && <>Best {slot.best}. </>}{slot.note}</p>}
@@ -311,7 +311,7 @@ function SetLine({ e, r, n, tag, before, open, onOpen, onMenu, onEdit, onTick }:
     <div className={['set', warm && 'warm', r.done && 'done', open && 'open'].filter(Boolean).join(' ')} data-testid={warm ? 'warmup-set' : 'work-set'}>
       <div className="set-grid">
         <button className="badge" aria-label={`${name}: type and delete`} onClick={onMenu}>{kind}{r.variant && <small>{r.variant === 'raised bar' ? 'bar' : r.variant}</small>}</button>
-        <button className="prev" onClick={onOpen} aria-label={`Open ${name}`}>{before ? describeSets([before]) : warm ? 'Warm-up' : '-'}</button>
+        <button className="prev" onClick={onOpen} aria-label={`Open ${name}`}>{before ? describeSets([before]) : warm ? <small>Warm-up</small> : '-'}</button>
         <Num label={`${name}, weight`} placeholder="kg" value={r.weight} onFocus={onOpen} onChange={(v) => onEdit((x) => { x.weight = v; })} />
         <Num whole label={`${name}, reps`} value={r.reps} placeholder={before?.reps != null ? String(before.reps) : goal} onFocus={onOpen} onChange={(v) => onEdit((x) => { x.reps = v; })} />
         <button className="left" onClick={onOpen} aria-label={`${name}, reps left`}>{r.left === null ? '-' : r.left >= 4 ? '4+' : num(r.left)}</button>
