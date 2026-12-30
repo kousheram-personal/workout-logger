@@ -1,0 +1,20 @@
+
+> workout-logger@1.0.0 e2e
+> playwright test
+
+
+Running 11 tests using 4 workers
+
+  ✓   2 e2e/app.spec.ts:52:1 › 11. a refresh in the middle of a workout loses nothing (2.3s)
+  ✓   3 e2e/app.spec.ts:146:1 › pairs, swap, skip, reorder, undo, set types and discard (4.2s)
+  ✓   5 e2e/app.spec.ts:286:1 › fits 360 px and a desktop (2.4s)
+  ✓   6 e2e/app.spec.ts:330:1 › Today: optional Saturday, review and export reminders (798ms)
+  ✓   7 e2e/app.spec.ts:346:1 › export through the share sheet (2.5s)
+  ✓   8 e2e/app.spec.ts:386:1 › every exercise of every day shows its own three sets with kg and reps, and no pictures (3.5s)
+  ✓   1 e2e/app.spec.ts:194:1 › history, progress, body, mobility, import and backup (8.5s)
+  ✓   4 e2e/app.spec.ts:90:1 › 12. opens and logs a full workout with the network off (9.4s)
+  ✓   9 e2e/app.spec.ts:440:1 › edit the plan: change, add, pair, move, remove, undo and go back (2.8s)
+  ✓  11 e2e/app.spec.ts:521:1 › a new workout starts with no mobility ticked (1.7s)
+  ✓  10 e2e/app.spec.ts:496:1 › themes: every one can be picked, and the choice stays (5.5s)
+
+  11 passed (15.2s)

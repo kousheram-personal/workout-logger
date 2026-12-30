@@ -1,0 +1,17 @@
+
+> workout-logger@1.0.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/runner/work/workout-logger/workout-logger[39m
+
+ [32m✓[39m src/logic/spec.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 84[2mms[22m[39m
+ [32m✓[39m src/logic/logic.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 139[2mms[22m[39m
+ [32m✓[39m src/backup.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 151[2mms[22m[39m
+ [32m✓[39m src/themes.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 11[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m56 passed[39m[22m[90m (56)[39m
+[2m   Start at [22m 17:35:09
+[2m   Duration [22m 805ms[2m (transform 46%, tests 28%, import 24%, worker 2%)[22m
+
